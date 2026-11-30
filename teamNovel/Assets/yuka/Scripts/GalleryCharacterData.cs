@@ -5,7 +5,7 @@ public class IntroductionData
 {
     public int requiredProgress;
 
-    [TextArea(3, 10)] public string introduction;
+    [TextArea] public string introduction;
 }
 
 [CreateAssetMenu(fileName = "GalleryCharacterData", menuName = "Gallery/GalleryCharacterData")]
@@ -16,5 +16,5 @@ public class GalleryCharacterData : ScriptableObject
     public Sprite characterImage;
 
     public IntroductionData[] introductions;
+    public Sprite[] differenceSprites;
 }
-

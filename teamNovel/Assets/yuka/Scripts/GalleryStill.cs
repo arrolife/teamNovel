@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+//ギャラリースチルページ管理
 
 public class GalleryStill : MonoBehaviour
 {
@@ -10,7 +11,6 @@ public class GalleryStill : MonoBehaviour
     [SerializeField] private Image stillImage1;
     [SerializeField] private Image stillImage2;
     [SerializeField] private TMP_Text noText;
-    //[SerializeField] private GalleryFadeIn rightButtonFadeIn;
 
     [SerializeField] private RectTransform[] targets;
     [SerializeField] private float moveDistance = 500f;
@@ -35,17 +35,10 @@ public class GalleryStill : MonoBehaviour
             {
                 canvasGroups[i] = targets[i].gameObject.AddComponent<CanvasGroup>();
             }
-
             endPositions[i] = targets[i].anchoredPosition;
         }
     }
 
-    void Start()
-    {
-        //ShowStill();
-        //StartCoroutine(FadeIn());
-        //rightButtonFadeIn.PlayAnimation();
-    }
     public void NextPage()
     {
         if (isTransitioning) return;
@@ -59,17 +52,6 @@ public class GalleryStill : MonoBehaviour
         }
         StartCoroutine(ChangePage());
     }
-
-    //public void PreviousPage()
-    //{
-    //    if (isTransitioning) return;
-
-    //    if (currentIndex > 0)
-    //    {
-    //        currentIndex--;
-    //        StartCoroutine(ChangePage());
-    //    }
-    //}
 
     IEnumerator ChangePage()
     {
@@ -111,7 +93,6 @@ public class GalleryStill : MonoBehaviour
 
                 canvasGroups[i].alpha = 1f - t;
             }
-
             yield return null;
         }
 

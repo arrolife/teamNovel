@@ -18,3 +18,5 @@ MonoBehaviour:
   introductions:
   - requiredProgress: 0
     introduction: "\u3044\u305F\u305A\u3089\u3063\u5B50\u3067\u3084\u3093\u3061\u3083\u3002\n\n\u89AA\u306E\u624B\u306B\u8CA0\u3048\u306A\u304F\u306A\u308A\u3001\u66F4\u751F\u306E\u305F\u3081\u306B\u5165\u9662\u3055\u305B\u3089\u308C\u305F\u3002"
+  differenceSprites:
+  - {fileID: 603677589793128540, guid: d213c79c8dd70f948bf119ba27540bee, type: 3}

@@ -22,7 +22,10 @@ public class SEManager : MonoBehaviour
     // ƒV[ƒ“ˆÚ“®—pSE
     public void ChangeSceneWithSE()
     {
-        if (isChangingScene) return;
+        if (isChangingScene)
+        {
+            return;
+        }
 
         if (SoundManager.Instance == null || changeSceneSE == null)
         {

@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.UIElements;
 
 public class OptionVolumeController : MonoBehaviour
 {
@@ -68,7 +66,10 @@ public class OptionVolumeController : MonoBehaviour
     public void ResetVolume() 
     {
         if (soundManager == null)
+        {
             return;
+        }
+            
 
         //スライダーを初期値に戻す
         bgmSlider.value = initialBgmVolume;
@@ -82,11 +83,15 @@ public class OptionVolumeController : MonoBehaviour
     void PlayTestSE()
     {
         if (testSE == null || soundManager == null)
+        {
             return;
+        }
 
         // 短時間に連続再生しない
         if (Time.unscaledTime - lastTestSETime < testSEInterval)
+        {
             return;
+        }
 
         lastTestSETime = Time.unscaledTime;
 
@@ -96,9 +101,13 @@ public class OptionVolumeController : MonoBehaviour
     void OnDestroy()
     {
         if (bgmSlider != null)
+        {
             bgmSlider.onValueChanged.RemoveListener(SetBgmVolume);
+        }
 
         if (seSlider != null)
+        {
             seSlider.onValueChanged.RemoveListener(SetSeVolume);
+        }
     }
 }

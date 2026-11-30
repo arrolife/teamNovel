@@ -2,17 +2,17 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+//ギャラリーキャラクターページ管理
 
 public class GalleryCharacter : MonoBehaviour
 {
     [SerializeField] private GalleryCharacterData[] characters;
+    [SerializeField] private CharacterImageClick characterImageClick;
 
     [SerializeField] private Image characterImage;
     [SerializeField] private TMP_Text characterNameText;
     [SerializeField] private TMP_Text characterBirthdayText;
     [SerializeField] private TMP_Text introductionText;
-    //[SerializeField] private GalleryFadeIn panelFadeIn;
-    //[SerializeField] private GalleryFadeIn rightButtonFadeIn;
 
     [SerializeField] private RectTransform[] targets;
     [SerializeField] private float moveDistance = 500f;
@@ -37,7 +37,6 @@ public class GalleryCharacter : MonoBehaviour
             {
                 canvasGroups[i] = targets[i].gameObject.AddComponent<CanvasGroup>();
             }
-
             endPositions[i] = targets[i].anchoredPosition;
         }
     }
@@ -46,9 +45,6 @@ public class GalleryCharacter : MonoBehaviour
     {
         ShowCharacter();
         StartCoroutine(FadeIn());
-
-        //panelFadeIn.PlayAnimation();
-        //rightButtonFadeIn.PlayAnimation();
     }
     public void NextPage()
     {
@@ -63,17 +59,6 @@ public class GalleryCharacter : MonoBehaviour
         }
         StartCoroutine(ChangePage());
     }
-
-    //public void PreviousPage()
-    //{
-    //    if (isTransitioning) return;
-
-    //    if (currentIndex > 0)
-    //    {
-    //        currentIndex--;
-    //        StartCoroutine(ChangePage());
-    //    }
-    //}
 
     IEnumerator ChangePage()
     {
@@ -95,28 +80,22 @@ public class GalleryCharacter : MonoBehaviour
     {
         GalleryCharacterData data = characters[currentIndex];
 
-        characterImage.sprite = data.characterImage;
+        characterImageClick.SetCharacter(data.characterImage, data.differenceSprites);
+        //characterImageClick.SetNormalImage(data.characterImage);
         characterNameText.text = data.characterName;
         characterBirthdayText.text = data.characterBirthday;
-
-        //int progress = ScenarioProgress.Instance != null ? ScenarioProgress.Instance.CurrentProgress : 0;
 
         IntroductionData selected = null;
 
         foreach (IntroductionData entry in data.introductions)
         {
-            //if (entry.requiredProgress <= progress)
+            if (selected == null ||
+                entry.requiredProgress > selected.requiredProgress)
             {
-                if (selected == null ||
-                    entry.requiredProgress > selected.requiredProgress)
-                {
-                    selected = entry;
-                }
+                selected = entry;
             }
         }
-
         introductionText.text = selected != null ? selected.introduction : "紹介文がありません";
-        //pageText.text = $"{currentIndex + 1} / {characters.Length}";
     }
 
     IEnumerator FadeOut()
@@ -134,7 +113,6 @@ public class GalleryCharacter : MonoBehaviour
 
                 canvasGroups[i].alpha = 1f - t;
             }
-
             yield return null;
         }
 

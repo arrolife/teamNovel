@@ -18,3 +18,5 @@ MonoBehaviour:
   introductions:
   - requiredProgress: 0
     introduction: "\u30EA\u30FC\u30C0\u30FC\u7684\u30DD\u30B8\u30B7\u30E7\u30F3\u3002\u660E\u308B\u304F\u3001\u3057\u3063\u304B\u308A\u8005\n\n10\u670819\u65E5\u306B\u6559\u4F1A\u306E\u524D\u306B\u6368\u3066\u3089\u308C\u3066\u3044\u305F\u3002\n\u540D\u524D\u306F\u795E\u7236\u306B\u3088\u3063\u3066\u4ED8\u3051\u3089\u308C\u305F"
+  differenceSprites:
+  - {fileID: 6749225388610681849, guid: 981367fab6080c144bfc29fa8bb688f2, type: 3}

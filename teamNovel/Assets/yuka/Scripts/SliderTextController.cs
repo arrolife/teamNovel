@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+//スライダーの表記設定
 
 public class SliderTextController : MonoBehaviour
 {

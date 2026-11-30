@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+//–ß‚éƒ{ƒ^ƒ“
 
 public class PreviousScene : MonoBehaviour
 {

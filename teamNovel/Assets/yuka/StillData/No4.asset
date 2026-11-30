@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25de02300a41e074eae773e0a0e5b3b1, type: 3}
+  m_Name: No4
+  m_EditorClassIdentifier: Assembly-CSharp::GalleryStillData
+  noName: "4\u7AE0"
+  stillImage1: {fileID: -6249345203722362192, guid: 8bb5a24aa32094d4c8cd9133b67b4549, type: 3}
+  stillImage2: {fileID: 6651592358988410920, guid: efc51d8186df26c4e840822cb1e75de5, type: 3}

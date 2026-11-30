@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c719a3c1030a854a87f82302e06c285, type: 3}
+  m_Name: "\u30D5\u30A9\u30BB\u30AB"
+  m_EditorClassIdentifier: Assembly-CSharp::GalleryCharacterData
+  characterName: "\u30D5\u30A9\u30BB\u30AB"
+  characterBirthday: "4\u67087\u65E5"
+  characterImage: {fileID: -759522765677278763, guid: 7e72282e72497ae45abe350c08f1d7a2, type: 3}
+  introductions:
+  - requiredProgress: 0
+    introduction: "\u3044\u305F\u305A\u3089\u3063\u5B50\u3067\u3084\u3093\u3061\u3083\u3002\n\n\u89AA\u306E\u624B\u306B\u8CA0\u3048\u306A\u304F\u306A\u308A\u3001\u66F4\u751F\u306E\u305F\u3081\u306B\u5165\u9662\u3055\u305B\u3089\u308C\u305F\u3002"

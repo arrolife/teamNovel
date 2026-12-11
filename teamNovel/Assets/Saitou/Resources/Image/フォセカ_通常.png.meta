@@ -1,13 +1,10 @@
 fileFormatVersion: 2
-guid: f9c25cbd5d61820498e33510cec1f477
+guid: 0765208fc7472db41b86be18171b125d
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 4663148839797102721
-    second: "\u30EA\u30AA\u30B5\u4EEE\u7ACB\u3061\u7D75_0"
-  - first:
-      213: 2687317386047985211
-    second: "\u30EA\u30AA\u30B5\u4EEE\u7ACB\u3061\u7D75_1"
+      213: 5056084492313889290
+    second: "\u30D5\u30A9\u30BB\u30AB_\u901A\u5E38_0"
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -129,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: "\u30EA\u30AA\u30B5\u4EEE\u7ACB\u3061\u7D75_0"
+      name: "\u30D5\u30A9\u30BB\u30AB_\u901A\u5E38_0"
       rect:
         serializedVersion: 2
-        x: 624
-        y: 47
-        width: 664
-        height: 1932
+        x: 609
+        y: 40
+        width: 530
+        height: 1910
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -144,30 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 18891e2d925d6b040800000000000000
-      internalID: 4663148839797102721
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: "\u30EA\u30AA\u30B5\u4EEE\u7ACB\u3061\u7D75_1"
-      rect:
-        serializedVersion: 2
-        x: 1450
-        y: 1430
-        width: 8
-        height: 7
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: b361f12bce44b4520800000000000000
-      internalID: 2687317386047985211
+      spriteID: a0a0bb6be02da2640800000000000000
+      internalID: 5056084492313889290
       vertices: []
       indices: 
       edges: []
@@ -186,8 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      "\u30EA\u30AA\u30B5\u4EEE\u7ACB\u3061\u7D75_0": 4663148839797102721
-      "\u30EA\u30AA\u30B5\u4EEE\u7ACB\u3061\u7D75_1": 2687317386047985211
+      "\u30D5\u30A9\u30BB\u30AB_\u901A\u5E38_0": 5056084492313889290
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

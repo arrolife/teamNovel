@@ -16,7 +16,9 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
     public Sprite RedHeart;
     public Sprite WhiteHeart;
 
-    public static bool IsTouching { get; private set; } //y’Ç‰Ázƒn[ƒg‚ğG‚Á‚Ä‚¢‚éŠÔ true
+    public static bool IsTouching { get; private set; } //ƒn[ƒg‚ğG‚Á‚Ä‚¢‚éŠÔ true
+    public bool IsPanelOpen => HeartPanel != null && HeartPanel.activeSelf; //y’Ç‰ÁzHeartPanel‚ª•\¦’†‚È‚ç true
+
 
     void Awake()
     {

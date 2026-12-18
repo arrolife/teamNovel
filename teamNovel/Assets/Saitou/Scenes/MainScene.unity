@@ -383,7 +383,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 1729, y: 557.55}
+  m_AnchoredPosition: {x: 1583, y: 563}
   m_SizeDelta: {x: 484.31, y: 946.92}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &103978330
@@ -1190,6 +1190,7 @@ MonoBehaviour:
   RightName: {fileID: 253499712}
   BackGround: {fileID: 85779747}
   Fade: {fileID: 67169817}
+  Heart: {fileID: 112295577}
   _delayDuration: 0.05
   _bubbleMoveDistance: 186
   _bubbleMoveDuration: 0.25
@@ -4092,8 +4093,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -1723, y: 448.81}
-  m_SizeDelta: {x: 417.81, y: 1164.4}
+  m_AnchoredPosition: {x: -1778, y: 650.75}
+  m_SizeDelta: {x: 417.81, y: 1401.5}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2113531840
 CanvasRenderer:

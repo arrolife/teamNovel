@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using System.IO;
 using TMPro;
 using UnityEngine.Android;
+using System.Runtime.CompilerServices;
 
 public class gameManager : MonoBehaviour
 {
@@ -35,6 +36,7 @@ public class gameManager : MonoBehaviour
     private int NowText = 1; //現在再生中のテキスト（1〜4）
 
     public ScreenFadeController Fade; // 暗転用
+    public HeartMove Heart; //【追加】ハート
 
     [SerializeField]
     private float _delayDuration = 0.1f; // 次の文字を表示するまでの時間[s]
@@ -73,6 +75,9 @@ public class gameManager : MonoBehaviour
     private int _choice2Column = 12; //choice2の列番号
     private int _choice3Column = 13; //choice3の列番号
     private int _backgroundColumn = 15;
+    private int _downColumn = 0;
+    private int _leftheartColumn = 0;
+    private int _rightheartColumn = 0;
 
 
     //character //background
@@ -243,8 +248,8 @@ public class gameManager : MonoBehaviour
 
     private void Update()
     {
-        //【変更】ハートを触っている間は会話送りを無視する
-        if (!_isChoice && !Fade.IsFading && !HeartMove.IsTouching)
+        //【変更】ハートを触っている間、またはHeartPanelが表示中は会話送りを無視する
+        if (!_isChoice && !Fade.IsFading && !HeartMove.IsTouching && !Heart.IsPanelOpen)
         {
             if (ClickInput.WasClicked())
             {
@@ -327,11 +332,22 @@ public class gameManager : MonoBehaviour
             {
                 _backgroundColumn = i;
             }
+            else if (MainCsvData[0][i] == "down")
+            {
+                _downColumn = i;
+            }
+            else if (MainCsvData[0][i] == "left")
+            {
+                _leftheartColumn = i;
+            
+            }else if (MainCsvData[0][i] == "right")
+            {
+                _backgroundColumn = i;
+            }
         }
     }
 
 
-    //次の会話に進む処理
     //次の会話に進む処理
     public void MainButtonClick()
     {

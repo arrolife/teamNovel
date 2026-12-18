@@ -23,6 +23,7 @@ public class gameManager : MonoBehaviour
     public TMP_Text Choice3Text; //選択肢３テキスト
     public Image LeftImage; //左側に立つキャラ
     public Image RightImage; //右側に立つキャラ
+    public Image DownImage; //【追加】下に表示する画像
     public Image Bubble1; //吹き出し1
     public Image Bubble2; //吹き出し2
     public Image Bubble3; //吹き出し3
@@ -75,7 +76,8 @@ public class gameManager : MonoBehaviour
     private int _choice2Column = 12; //choice2の列番号
     private int _choice3Column = 13; //choice3の列番号
     private int _backgroundColumn = 15;
-    private int _downColumn = 0;
+    private int _comandColumn = -1; //【追加】comandの列番号（無ければ -1）
+    private int _downColumn = -1; //【変更】0 → -1（列が無いシナリオで id列を読まないため）
     private int _leftheartColumn = 0;
     private int _rightheartColumn = 0;
 
@@ -152,7 +154,7 @@ public class gameManager : MonoBehaviour
         NameInput.SetActive(false);
 
         //Character CSV
-        CharacterCsvFile = Resources.Load("CharacterImageTemplate") as TextAsset;
+        CharacterCsvFile = Resources.Load("CharacterImage") as TextAsset;
 
         StringReader characterreader = new StringReader(CharacterCsvFile.text);
 
@@ -284,6 +286,8 @@ public class gameManager : MonoBehaviour
     {
 
         //""の中身が正しいか必ず確認
+        _comandColumn = -1; //シナリオごとにリセット
+        _downColumn = -1;   //【追加】
         for (int i = 0; i < MainCsvData[0].Length; i++)
         {
 
@@ -336,55 +340,56 @@ public class gameManager : MonoBehaviour
             {
                 _downColumn = i;
             }
-            else if (MainCsvData[0][i] == "left")
+            else if (MainCsvData[0][i] == "leftheart") //【変更】
             {
                 _leftheartColumn = i;
-            
-            }else if (MainCsvData[0][i] == "right")
-            {
-                _backgroundColumn = i;
             }
+            else if (MainCsvData[0][i] == "rightheart") //【変更】
+            {
+                _rightheartColumn = i;
+            }
+            else if (MainCsvData[0][i] == "comand" || MainCsvData[0][i] == "command") //【追加】
+            {
+                _comandColumn = i;
+            }
+
         }
     }
 
 
     //次の会話に進む処理
+    //次の会話に進む処理
     public void MainButtonClick()
     {
         if (_showCoroutine == null)
         {
-            if (MainCsvData[_lineNum][_jump1Column] == "") //jump1にidが入力してあるか
-            {
-                _lineNum++; //ない場合は次の行に進む
-            }
-            else
-            {
-                for (int i = 0; i < MainCsvData.Count; i++)
-                {
-                    if (MainCsvData[i][_idColumn] == MainCsvData[_lineNum][_jump1Column])
-                    {
-                        _lineNum = i;
-                        break;
-                    }
-                }
-            }
+            //【追加】この行のcomandを確認
+            string comand = GetComand(_lineNum);
 
-            //【追加】CSVの最後まで来たかチェック
-            if (_lineNum >= MainCsvData.Count)
+            if (comand == "next")
             {
-                //Prologueが終わったらLilyScenarioへ
-                if (CurrentScenario == ScenarioList.PROLOGUE)
+                //次のシナリオへ（暗転しながら）
+                string next = GetNextScenarioName();
+                if (next != null)
                 {
-                    LoadScenario(ScenarioList.LILY);
-                    return;
+                    StartCoroutine(Fade.FadeTransition(() => LoadScenario(next)));
                 }
-
-                Debug.Log("シナリオ終了: " + CurrentScenario);
-                _lineNum = MainCsvData.Count - 1; //範囲外にならないよう戻す
                 return;
             }
 
-            AllSet();
+            if (comand == "fade")
+            {
+                //暗転して、真っ暗な間に次の会話へ進む
+                StartCoroutine(Fade.FadeTransition(() =>
+                {
+                    BubbleHide(); //前の吹き出しを消す
+                    NextBubble = 1;
+                    GoNextLine();
+                }));
+                return;
+            }
+
+            GoNextLine();
         }
         else //現在の会話のスキップ処理
         {
@@ -396,6 +401,71 @@ public class gameManager : MonoBehaviour
 
             ChoiceCheck();
         }
+    }
+
+    //【追加】次の行へ進める（jumpがあればジャンプ、CSVの最後なら次のシナリオへ）
+    private void GoNextLine()
+    {
+        if (MainCsvData[_lineNum][_jump1Column] == "")
+        {
+            _lineNum++;
+        }
+        else
+        {
+            for (int i = 0; i < MainCsvData.Count; i++)
+            {
+                if (MainCsvData[i][_idColumn] == MainCsvData[_lineNum][_jump1Column])
+                {
+                    _lineNum = i;
+                    break;
+                }
+            }
+        }
+
+        //CSVの最後まで来た場合
+        if (_lineNum >= MainCsvData.Count)
+        {
+            string next = GetNextScenarioName();
+            if (next != null)
+            {
+                LoadScenario(next);
+            }
+            else
+            {
+                _lineNum = MainCsvData.Count - 1; //範囲外にならないよう戻す
+            }
+            return;
+        }
+
+        AllSet();
+    }
+
+    //【追加】指定した行のcomandを返す（無ければ空文字）
+    private string GetComand(int line)
+    {
+        if (_comandColumn < 0) return "";
+        if (_comandColumn >= MainCsvData[line].Length) return "";
+        return MainCsvData[line][_comandColumn].Trim().ToLower();
+    }
+
+    //【追加】次のシナリオ名を返す（無い・CSVが見つからないときは null）
+    private string GetNextScenarioName()
+    {
+        string next = ScenarioList.GetNext(CurrentScenario);
+
+        if (next == null)
+        {
+            Debug.Log("次のシナリオがありません: " + CurrentScenario);
+            return null;
+        }
+
+        if (Resources.Load<TextAsset>(next) == null)
+        {
+            Debug.LogWarning("次のシナリオCSVが見つかりません: " + next);
+            return null;
+        }
+
+        return next;
     }
 
 
@@ -705,35 +775,52 @@ public class gameManager : MonoBehaviour
     //キャラクターのimageをセットする
     private void CharacterImageSet()
     {
-        //Leftの確認
-        if (MainCsvData[_lineNum][_leftColumn] != "")
+        SetCharacterSprite(GetCell(_lineNum, _leftColumn), LeftImage);   //【変更】
+        SetCharacterSprite(GetCell(_lineNum, _rightColumn), RightImage); //【変更】
+        SetCharacterSprite(GetCell(_lineNum, _downColumn), DownImage);   //【追加】
+    }
+
+    //【追加】指定した行・列のセルを返す（列が無い・範囲外のときは空文字）
+    private string GetCell(int line, int column)
+    {
+        if (column < 0) return "";
+        if (column >= MainCsvData[line].Length) return "";
+        return MainCsvData[line][column].Trim();
+    }
+
+    //【変更】idに対応する画像をセットする（"9" なら非表示、空欄なら今のまま）
+    private void SetCharacterSprite(string id, Image target)
+    {
+        if (target == null) return;
+        if (id == "") return; //空欄は何も変えない
+
+        //"9" のときは画像を非表示にする
+        if (id == "9")
         {
-            for (int i = 0; i < CharacterCsvData.Count; i++)
+            target.gameObject.SetActive(false);
+            return;
+        }
+
+        for (int i = 0; i < CharacterCsvData.Count; i++)
+        {
+            if (CharacterCsvData[i][_idColumn] == id)
             {
+                string path = CharacterCsvData[i][_passColumn];
+                Sprite sprite = Resources.Load<Sprite>(path);
 
-                if (CharacterCsvData[i][_idColumn] == MainCsvData[_lineNum][_leftColumn])
+                if (sprite == null)
                 {
-
-                    LeftImage.sprite = Resources.Load<Sprite>(CharacterCsvData[i][_passColumn]);
-
+                    Debug.LogWarning("画像が読み込めません: Resources/" + path + "  (id=" + id + ")");
+                    return;
                 }
+
+                target.sprite = sprite;
+                target.gameObject.SetActive(true); //【追加】非表示だった場合は再表示
+                return;
             }
         }
 
-        //Rightの確認
-        if (MainCsvData[_lineNum][_rightColumn] != "")
-        {
-            for (int i = 0; i < CharacterCsvData.Count; i++)
-            {
-
-                if (CharacterCsvData[i][_idColumn] == MainCsvData[_lineNum][_rightColumn])
-                {
-
-                    RightImage.sprite = Resources.Load<Sprite>(CharacterCsvData[i][_passColumn]);
-
-                }
-            }
-        }
+        Debug.LogWarning("CharacterImage.csv にidがありません: " + id);
     }
 
     private void BackGroundSet()//ここ調整

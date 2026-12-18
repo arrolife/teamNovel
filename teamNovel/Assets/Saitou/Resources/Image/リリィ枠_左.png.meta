@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 6870c12cebabd00418b18c5404a63117
+guid: 01ff3147258df314ea08d497bb1ed838
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2973393411140081665
-    second: forestnight_0
+      213: -2110194705359769113
+    second: "\u30EA\u30EA\u30A3\u67A0_\u5DE6_0"
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: forestnight_0
+      name: "\u30EA\u30EA\u30A3\u67A0_\u5DE6_0"
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 192
-        height: 108
+        width: 1294
+        height: 1228
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: ff7228f32726cb6d0800000000000000
-      internalID: -2973393411140081665
+      spriteID: 7e1fe14881517b2e0800000000000000
+      internalID: -2110194705359769113
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      forestnight_0: -2973393411140081665
+      "\u30EA\u30EA\u30A3\u67A0_\u5DE6_0": -2110194705359769113
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

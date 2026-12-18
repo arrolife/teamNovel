@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: a381776a8d70bd94b8423551df141eac
+guid: 6de1de5e37291c642ade9e92b9103f00
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 3355384171869926782
-    second: church_0
+      213: -4440800287434314415
+    second: "\u30EB\u30C7\u30A3\u30A2\u67A0_\u5DE6_0"
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -126,13 +126,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: church_0
+      name: "\u30EB\u30C7\u30A3\u30A2\u67A0_\u5DE6_0"
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 192
-        height: 108
+        width: 1294
+        height: 1228
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e7576417028b09e20800000000000000
-      internalID: 3355384171869926782
+      spriteID: 15d660dbaab1f52c0800000000000000
+      internalID: -4440800287434314415
       vertices: []
       indices: 
       edges: []
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      church_0: 3355384171869926782
+      "\u30EB\u30C7\u30A3\u30A2\u67A0_\u5DE6_0": -4440800287434314415
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

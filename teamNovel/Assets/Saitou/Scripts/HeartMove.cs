@@ -1,20 +1,53 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
-public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler
+public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerDownHandler, IPointerUpHandler //【変更】2つ追加
 {
+    [SerializeField] private RectTransform leftBox;  //左の置き場所
+    [SerializeField] private RectTransform rightBox; //右の置き場所
+
     private RectTransform rectTransform;
     private RectTransform parentRect;
     private Vector2 offset;
+
+    public GameObject HeartPanel;
+    public Image HeartImage;
+    public Sprite RedHeart;
+    public Sprite WhiteHeart;
+
+    public static bool IsTouching { get; private set; } //【追加】ハートを触っている間 true
 
     void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
         parentRect = (RectTransform)rectTransform.parent;
+        HeartImage.sprite = WhiteHeart;
+    }
+
+    //【追加】念のため、無効になったらリセット
+    void OnDisable()
+    {
+        IsTouching = false;
+    }
+
+    //【追加】ハートを押した瞬間
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        IsTouching = true;
+    }
+
+    //【追加】ハートを離した瞬間
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        IsTouching = false;
     }
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        HeartPanel.gameObject.SetActive(false);
+        HeartImage.sprite = WhiteHeart;
+
         RectTransformUtility.ScreenPointToLocalPointInRectangle(
             parentRect,
             eventData.position,
@@ -33,5 +66,51 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler
             out Vector2 localPoint);
 
         rectTransform.anchoredPosition = localPoint + offset;
+    }
+
+    //ドラッグを離したときに、どの箱の上かを調べる
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        if (IsOverBox(leftBox, eventData))
+        {
+            Debug.Log("ハートが leftBox に置かれました");
+            HeartPanel.gameObject.SetActive(true);
+            HeartImage.sprite = RedHeart;
+            MoveHeartInFrontOfPanel();
+        }
+        else if (IsOverBox(rightBox, eventData))
+        {
+            Debug.Log("ハートが rightBox に置かれました");
+            HeartPanel.gameObject.SetActive(true);
+            HeartImage.sprite = RedHeart;
+            MoveHeartInFrontOfPanel();
+        }
+    }
+
+    //ハートを HeartPanel のすぐ手前に置く（すでに手前なら何もしない）
+    private void MoveHeartInFrontOfPanel()
+    {
+        int panelIndex = HeartPanel.transform.GetSiblingIndex();
+        int heartIndex = transform.GetSiblingIndex();
+
+        if (heartIndex < panelIndex)
+        {
+            transform.SetSiblingIndex(panelIndex);
+        }
+    }
+
+    //ハートの中心が、箱の範囲内にあるか判定する
+    private bool IsOverBox(RectTransform box, PointerEventData eventData)
+    {
+        if (box == null) return false;
+
+        Vector2 heartScreenPos = RectTransformUtility.WorldToScreenPoint(
+            eventData.pressEventCamera,
+            rectTransform.position);
+
+        return RectTransformUtility.RectangleContainsScreenPoint(
+            box,
+            heartScreenPos,
+            eventData.pressEventCamera);
     }
 }

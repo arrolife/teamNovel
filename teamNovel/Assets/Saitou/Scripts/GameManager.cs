@@ -243,16 +243,14 @@ public class gameManager : MonoBehaviour
 
     private void Update()
     {
-
-        if (!_isChoice && !Fade.IsFading)
+        //【変更】ハートを触っている間は会話送りを無視する
+        if (!_isChoice && !Fade.IsFading && !HeartMove.IsTouching)
         {
             if (ClickInput.WasClicked())
             {
                 MainButtonClick();
             }
         }
-
-
     }
 
 

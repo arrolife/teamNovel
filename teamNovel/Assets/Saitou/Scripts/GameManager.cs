@@ -124,9 +124,76 @@ public class gameManager : MonoBehaviour
         "ー～「」()（）…"
     );
 
-    enum GameState
+    //===== キャラ枠(leftBox / rightBox の背景画像) =====
+    public Image LeftBox;  //左のキャラが乗っている箱(Imageを持つもの)
+    public Image RightBox; //右のキャラが乗っている箱(Imageを持つもの)
+
+    private Dictionary<string, string> _framePass = new Dictionary<string, string>();
+    private Dictionary<string, Sprite> _frameSpriteCache = new Dictionary<string, Sprite>();
+    private bool _frameCsvLoaded = false;
+
+    //FrameImage.csv を読み込む(最初の1回だけ)
+    private void LoadFrameCsv()
     {
-        scene1_1
+        if (_frameCsvLoaded) return;
+        _frameCsvLoaded = true;
+
+        TextAsset csv = Resources.Load<TextAsset>("FrameImage");
+        if (csv == null)
+        {
+            Debug.LogWarning("FrameImage.csv が見つかりません。枠は元の画像のままになります");
+            return;
+        }
+
+        StringReader reader = new StringReader(csv.text);
+        bool isHeader = true;
+        while (reader.Peek() != -1)
+        {
+            string line = reader.ReadLine();
+            if (isHeader) { isHeader = false; continue; }
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            string[] cols = line.Split(',');
+            if (cols.Length < 2) continue;
+            _framePass[cols[0].Trim()] = cols[1].Trim();
+        }
+    }
+
+    //idのキャラに合わせて、箱の枠画像を切り替える(空欄・9・キャラ番号が無いときは変えない)
+    private void SetFrameSprite(string id, Image box, string side)
+    {
+        if (box == null)
+        {
+            Debug.LogWarning("枠: " + side + " の Box が未設定です");
+            return;
+        }
+
+        int chara = CharaOf(id);
+        if (chara == 0) return;
+
+        LoadFrameCsv();
+
+        string key = chara + "_" + side;
+        Sprite sprite;
+        if (!_frameSpriteCache.TryGetValue(key, out sprite))
+        {
+            string path;
+            if (!_framePass.TryGetValue(key, out path))
+            {
+                Debug.LogWarning("FrameImage.csv にidがありません: " + key);
+                return;
+            }
+
+            sprite = Resources.Load<Sprite>(path);
+            if (sprite == null)
+            {
+                Debug.LogWarning("枠画像が読み込めません: Resources/" + path + "(Texture Type が Sprite か確認)");
+                return;
+            }
+            _frameSpriteCache[key] = sprite;
+        }
+
+        box.sprite = sprite;
+        Debug.Log("枠を変更: " + box.name + " → " + key);
     }
 
 
@@ -219,7 +286,10 @@ public class gameManager : MonoBehaviour
         CharacterColumnSet();
 
         //最初に再生するシナリオ
-        LoadScenario(ScenarioList.PROLOGUE);
+        //LoadScenario(ScenarioList.PROLOGUE);
+        LoadScenario(ScenarioList.LILY);
+
+
     }
 
     public void LoadScenario(string scenarioName)
@@ -904,7 +974,7 @@ public class gameManager : MonoBehaviour
     }
 
     //右のキャラの吹き出しで、テキストを左へずらす量
-    [SerializeField] private float _rightTextShift = 30f;
+    [SerializeField] private float _rightTextShift = 9.5f;
     private Vector2[] _mainTextBasePos; //各テキストの元の位置
 
     //【変更】キャラ・左右・段数に合った画像をセットし、右のキャラならテキストを左へずらす
@@ -990,9 +1060,12 @@ public class gameManager : MonoBehaviour
         string right = GetCell(_lineNum, _rightColumn);
         string down = GetCell(_lineNum, _downColumn);
 
+
         SetCharacterSprite(left, LeftImage);
         SetCharacterSprite(right, RightImage);
         SetCharacterSprite(down, DownImage);
+        SetFrameSprite(left, LeftBox, "left");
+        SetFrameSprite(right, RightBox, "right");
 
         if (down == "9") HideSubBubble(); //【追加】downに9が入ったら、downの吹き出しも消す
 
@@ -1083,6 +1156,90 @@ public class gameManager : MonoBehaviour
         // １文字ずつ表示する演出のコルーチンを実行する
         _showCoroutine = StartCoroutine(ShowCoroutine());
 
+    }
+
+    //===== ハートを置いたときの文章表示 =====
+    public TMP_Text HeartText; //ハートを置いたときに出す文章(HeartPanelの手前)
+    private Coroutine _heartCoroutine;
+
+    //最初は隠しておく
+    private void Awake()
+    {
+        HideHeartText();
+    }
+
+    //ハートを置いたときに呼ぶ(isLeft=true なら leftheart、false なら rightheart の文を出す)
+    public void ShowHeartText(bool isLeft)
+    {
+        HideHeartText();
+
+        if (HeartText == null)
+        {
+            Debug.LogWarning("HeartText が未設定です(GameManager の Inspector を確認)");
+            return;
+        }
+
+        string colName = isLeft ? "leftheart" : "rightheart";
+        int column = FindHeaderColumn(colName);
+        if (column < 0)
+        {
+            Debug.LogWarning("このシナリオに " + colName + " 列がありません");
+            return;
+        }
+
+        string s = GetCell(_lineNum, column);
+        if (s == "")
+        {
+            Debug.Log(colName + " が空です: " + MainCsvData[_lineNum][_idColumn]);
+            return;
+        }
+
+        Debug.Log("ハート文章を表示: " + s);
+
+        HeartText.text = s;
+        HeartText.maxVisibleCharacters = 0;
+        HeartText.gameObject.SetActive(true);
+        HeartText.transform.SetAsLastSibling(); //一番手前に出す(重なり順で隠れないように)
+        _heartCoroutine = StartCoroutine(HeartTextRoutine());
+    }
+
+    //ハートを持ち上げたときに呼ぶ
+    public void HideHeartText()
+    {
+        if (_heartCoroutine != null)
+        {
+            StopCoroutine(_heartCoroutine);
+            _heartCoroutine = null;
+        }
+        if (HeartText != null) HeartText.gameObject.SetActive(false);
+    }
+
+    //ハート用の文字送り
+    private IEnumerator HeartTextRoutine()
+    {
+        var delay = new WaitForSeconds(_delayDuration);
+        int length = HeartText.text.Length;
+
+        for (int i = 0; i < length; i++)
+        {
+            HeartText.maxVisibleCharacters = i;
+            yield return delay;
+        }
+
+        HeartText.maxVisibleCharacters = length;
+        _heartCoroutine = null;
+    }
+
+    //今のシナリオのヘッダー行から、列名の位置を探す(無ければ -1)
+    private int FindHeaderColumn(string name)
+    {
+        if (MainCsvData.Count == 0) return -1;
+        string[] header = MainCsvData[0];
+        for (int i = 0; i < header.Length; i++)
+        {
+            if (header[i].Trim() == name) return i;
+        }
+        return -1;
     }
 
     //【変更】１文字ずつ表示する演出のコルーチン（4つの吹き出しを配列で処理）

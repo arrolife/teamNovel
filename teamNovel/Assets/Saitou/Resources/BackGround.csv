@@ -1,6 +1,10 @@
-﻿id,pass,memo
-soya,Image/outsidechurchevening,
-soya2,Image/forestnight,
-soya3,Image/flowernight,
-soya4,Image/outsidechurchevening,
-soya5,Image/church,
+id,pass,name,memo
+hill,BackGround/hill,丘,
+heaven_library,BackGround/heaven_library,天国図書館,
+orphanage_out,BackGround/orphanage_out,孤児院 外,
+orphanage_in,BackGround/orphanage_in,孤児院 中,
+church_out,BackGround/church_out,教会 外,
+study,BackGround/study,書斎,
+forest_evening,BackGround/forest_evening,森 夕方,
+forest_night,BackGround/forest_night,森 夜,
+black,BackGround/black,黒,

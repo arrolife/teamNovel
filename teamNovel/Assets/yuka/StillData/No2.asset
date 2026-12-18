@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: No2
   m_EditorClassIdentifier: Assembly-CSharp::GalleryStillData
   noName: "2\u7AE0"
-  stillImage1: {fileID: -6249345203722362192, guid: 8bb5a24aa32094d4c8cd9133b67b4549, type: 3}
+  stillImage1: {fileID: 6651592358988410920, guid: efc51d8186df26c4e840822cb1e75de5, type: 3}
   stillImage2: {fileID: 6651592358988410920, guid: efc51d8186df26c4e840822cb1e75de5, type: 3}

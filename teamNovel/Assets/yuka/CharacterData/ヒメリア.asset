@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GalleryCharacterData
   characterName: "\u30D2\u30E1\u30EA\u30A2"
   characterBirthday: "\u4E0D\u660E"
-  characterImage: {fileID: 4991231167911343234, guid: d4545ffa89fc4f845a725a63a2587bac, type: 3}
+  characterImage: {fileID: -5742172364699798297, guid: 3bb2d906bbbf6f346b46c5c45c708d88, type: 3}
   introductions:
   - requiredProgress: 0
     introduction: "\u300C\u8AAD\u5FC3\u306E\u52A0\u8B77\u300D\u3092\u6301\u3063\u305F\u5929\u4F7F\n\u30CF\u30A4\u30C6\u30F3\u30B7\u30E7\u30F3\u3002\u52A0\u8B77\u306E\u4EE3\u511F\u3068\u3057\u3066\u7A7A\u6C17\u304C\u8AAD\u3081\u306A\u3044\u6642\u304C\u591A\u3005\u3042\u308B\u3002"

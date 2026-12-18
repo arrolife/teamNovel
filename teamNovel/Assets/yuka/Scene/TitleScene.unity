@@ -1436,7 +1436,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 6651592358988410920, guid: efc51d8186df26c4e840822cb1e75de5, type: 3}
+  m_Sprite: {fileID: -6943616417459912646, guid: a346ed18fcf3cc141940ce40436dd7fb, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1771,7 +1771,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c3ae880d0ae5ff4ab31fa1561d8ee93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneChange
-  Scene: MainGameScene
+  Scene: MainScene
 --- !u!1 &1425941424
 GameObject:
   m_ObjectHideFlags: 0

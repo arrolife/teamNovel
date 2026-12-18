@@ -1105,12 +1105,14 @@ MonoBehaviour:
   Choice2Text: {fileID: 1094723851}
   Choice3Text: {fileID: 1734576765}
   LeftImage: {fileID: 2140252389}
-  RightImage: {fileID: 1362543656}
-  DownImage: {fileID: 0}
+  RightImage: {fileID: 1486093044}
+  DownImage: {fileID: 1362543656}
   Bubble1: {fileID: 1630702578}
   Bubble2: {fileID: 2130077875}
   Bubble3: {fileID: 1835531964}
   Bubble4: {fileID: 1031723125}
+  SubBubble: {fileID: 738579548}
+  SubText: {fileID: 1992857069}
   LeftName: {fileID: 1816696097}
   RightName: {fileID: 253499712}
   BackGround: {fileID: 85779747}
@@ -1120,6 +1122,8 @@ MonoBehaviour:
   _bubbleMoveDistance: 186
   _bubbleMoveDuration: 0.25
   _maxVisibleStep: 2
+  _bubbleDownStep: 2
+  _rightTextShift: 30
 --- !u!4 &611754229
 Transform:
   m_ObjectHideFlags: 0

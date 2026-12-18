@@ -5,7 +5,6 @@ using UnityEngine.UI;
 using System.IO;
 using TMPro;
 using UnityEngine.Android;
-using System.Runtime.CompilerServices;
 
 public class gameManager : MonoBehaviour
 {
@@ -28,6 +27,8 @@ public class gameManager : MonoBehaviour
     public Image Bubble2; //吹き出し2
     public Image Bubble3; //吹き出し3
     public Image Bubble4; //【追加】吹き出し4
+    public Image SubBubble;  //【追加】downのキャラ用の吹き出し
+    public TMP_Text SubText; //【追加】downのキャラ用のテキスト
     public TMP_Text LeftName; //左側に立つキャラの名前
     public TMP_Text RightName; //右側に立つキャラの名前
 
@@ -35,6 +36,7 @@ public class gameManager : MonoBehaviour
 
     private int NextBubble = 1; //次表示する吹き出し（1〜4）
     private int NowText = 1; //現在再生中のテキスト（1〜4）
+    private TMP_Text _currentText; //【追加】今文字送りしているテキスト
 
     public ScreenFadeController Fade; // 暗転用
     public HeartMove Heart; //【追加】ハート
@@ -58,6 +60,16 @@ public class gameManager : MonoBehaviour
     private Coroutine[] _bubbleMoveCoroutines;  // 各吹き出しの移動コルーチン
     private Vector2 _bubbleBottomPos;           // 一番下の位置（Bubble1の初期位置）
 
+    //【追加】キャラ別の吹き出し
+    [SerializeField] private int _bubbleDownStep = 2; //この段数に来たら下向きにする（0=一番下）
+    private Dictionary<string, string> _bubblePass = new Dictionary<string, string>(); //BubbleImage.csv: id → pass
+    private Dictionary<string, Sprite> _bubbleSpriteCache = new Dictionary<string, Sprite>();
+    private Sprite[] _defaultBubbleSprites; //Inspectorで設定されている元の画像
+    private int[] _bubbleChara;                 //各吹き出しを使っているキャラ番号（0=未指定）
+    private bool[] _bubbleIsRight;              //右の吹き出しかどうか
+    private bool[] _bubbleAlwaysUp;             //常に上向き（downのキャラ）
+    private string _leftId = "", _rightId = "", _downId = ""; //今表示中のキャラID
+
 
     private int _lineNum = 1; //行番号
     // private int ColumnNum = 0; //列番号 //まだいらなさそう
@@ -77,11 +89,12 @@ public class gameManager : MonoBehaviour
     private int _choice3Column = 13; //choice3の列番号
     private int _backgroundColumn = 15;
     private int _comandColumn = -1; //【追加】comandの列番号（無ければ -1）
-    private int _downColumn = -1; //【変更】0 → -1（列が無いシナリオで id列を読まないため）
+    private int _downColumn = -1; //【変更】0 → -1（列が無いシナリオで id列を読まないため
+    private int _speakerColumn = -1; //【追加】speakerの列番号
     private int _leftheartColumn = 0;
     private int _rightheartColumn = 0;
 
-
+    
     //character //background
     private int _passColumn = 1; //passの列番号
     private int _nameColumn = 2; //nameの列番号
@@ -117,7 +130,6 @@ public class gameManager : MonoBehaviour
     }
 
 
-
     void Start()
     {
         //【追加】吹き出し関連の配列を準備（BubbleHideより前に必要）
@@ -131,9 +143,16 @@ public class gameManager : MonoBehaviour
         _bubbleLeaving = new bool[n];
         _bubbleMoveCoroutines = new Coroutine[n];
 
+        _defaultBubbleSprites = new Sprite[n]; //【追加】
+        _bubbleChara = new int[n];             //【追加】
+        _bubbleIsRight = new bool[n];          //【追加】
+        _bubbleAlwaysUp = new bool[n];         //【追加】
+
         for (int i = 0; i < n; i++)
         {
             _bubbleRects[i] = _bubbles[i].rectTransform;
+
+            _defaultBubbleSprites[i] = _bubbles[i].sprite; //【追加】
 
             //CanvasGroupが無ければ自動で追加
             CanvasGroup g = _bubbles[i].GetComponent<CanvasGroup>();
@@ -173,6 +192,27 @@ public class gameManager : MonoBehaviour
         {
             string line = backgroundreader.ReadLine();
             BackGroundCsvData.Add(line.Split(','));
+        }
+
+        //【追加】Bubble CSV（キャラ別の吹き出し）
+        TextAsset bubbleCsv = Resources.Load<TextAsset>("BubbleImage");
+        if (bubbleCsv == null)
+        {
+            Debug.LogWarning("BubbleImage.csv が見つかりません。吹き出しは元の画像のままになります");
+        }
+        else
+        {
+            StringReader bubbleReader = new StringReader(bubbleCsv.text);
+            bool isHeader = true;
+            while (bubbleReader.Peek() != -1)
+            {
+                string line = bubbleReader.ReadLine();
+                if (isHeader) { isHeader = false; continue; }
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                string[] cols = line.Split(',');
+                if (cols.Length < 2) continue;
+                _bubblePass[cols[0].Trim()] = cols[1].Trim();
+            }
         }
 
         //Character CSVの列番号をセット
@@ -287,7 +327,8 @@ public class gameManager : MonoBehaviour
 
         //""の中身が正しいか必ず確認
         _comandColumn = -1; //シナリオごとにリセット
-        _downColumn = -1;   //【追加】
+        _downColumn = -1;
+        _speakerColumn = -1; //【追加】
         for (int i = 0; i < MainCsvData[0].Length; i++)
         {
 
@@ -336,6 +377,10 @@ public class gameManager : MonoBehaviour
             {
                 _backgroundColumn = i;
             }
+            else if (MainCsvData[0][i] == "speaker") //【追加】
+            {
+                _speakerColumn = i;
+            }
             else if (MainCsvData[0][i] == "down")
             {
                 _downColumn = i;
@@ -357,7 +402,6 @@ public class gameManager : MonoBehaviour
     }
 
 
-    //次の会話に進む処理
     //次の会話に進む処理
     public void MainButtonClick()
     {
@@ -383,6 +427,7 @@ public class gameManager : MonoBehaviour
                 StartCoroutine(Fade.FadeTransition(() =>
                 {
                     BubbleHide(); //前の吹き出しを消す
+                    HideDownImage(); //【追加】downの画像も消す
                     NextBubble = 1;
                     GoNextLine();
                 }));
@@ -397,7 +442,7 @@ public class gameManager : MonoBehaviour
             _showCoroutine = null;
 
             //現在再生中のテキストを全部表示
-            _mainTexts[NowText - 1].maxVisibleCharacters = int.MaxValue;
+            if (_currentText != null) _currentText.maxVisibleCharacters = int.MaxValue;
 
             ChoiceCheck();
         }
@@ -541,14 +586,27 @@ public class gameManager : MonoBehaviour
         Main1Text.text = preText;
         */
 
-        //【変更】4つの吹き出しを配列で扱う（switchをなくした）
-        int index = NextBubble - 1; //NextBubble 1〜4 → 配列の番号 0〜3
-        NowText = NextBubble;
-        ShowBubble(index);
-        //テキストに文章をセット
-        _mainTexts[index].text = MainCsvData[_lineNum][_textColumn];
+        //【変更】speakerがdownならSubBubble、それ以外はメインの吹き出し
+        int speakerChara;
+        int speakerPos = FindSpeaker(out speakerChara);
+        bool isSub = (speakerPos == 2 && SubBubble != null && SubText != null);
 
-        //メインテキストの文字送り
+        if (isSub)
+        {
+            ShowSubBubble(speakerChara);
+        }
+        else
+        {
+           
+            int index = NextBubble - 1; //NextBubble 1〜4 → 配列の番号 0〜3
+            NowText = NextBubble;
+            NextBubble = (NextBubble % _bubbles.Length) + 1; //【移動】次に使う吹き出しへ進める
+            ShowBubble(index);
+            _mainTexts[index].text = MainCsvData[_lineNum][_textColumn];
+            _currentText = _mainTexts[index];
+        }
+
+        //文字送り
         Show();
 
         //Leftの名前をセット
@@ -659,6 +717,7 @@ public class gameManager : MonoBehaviour
             ResetBubble(i);
             _bubbles[i].gameObject.SetActive(false);
         }
+        HideSubBubble(); //【追加】
     }
 
     //【追加】吹き出しを初期状態（一番下・不透明・0段目）に戻す
@@ -672,13 +731,15 @@ public class gameManager : MonoBehaviour
 
     //【変更】index番目の吹き出しを一番下に表示し、表示中の他の吹き出しを1段上げる
     //上げた結果「最大段数」を超えた吹き出しは、上に動きながらフェードアウトして消える
+    //index番目の吹き出しを一番下に表示し、表示中の他の吹き出しを1段上げる
+    //上げた結果「最大段数」を超えた吹き出しは、上に動きながらフェードアウトして消える
     private void ShowBubble(int index)
     {
         for (int i = 0; i < _bubbles.Length; i++)
         {
-            if (i == index) continue;
-            if (!_bubbles[i].gameObject.activeSelf) continue; //非表示のものは対象外
-            if (_bubbleLeaving[i]) continue;                  //すでに消えている最中のものは対象外
+            if (i == index) continue;                         //【復活】新しい吹き出し自身は対象外
+            if (!_bubbles[i].gameObject.activeSelf) continue; //【復活】非表示のものは対象外
+            if (_bubbleLeaving[i]) continue;                  //【復活】消えている最中のものは対象外
 
             _bubbleStep[i]++;
             bool leave = _bubbleStep[i] > _maxVisibleStep;    //最大段数を超えたら消える
@@ -686,20 +747,24 @@ public class gameManager : MonoBehaviour
             {
                 _bubbleLeaving[i] = true;
             }
+            else
+            {
+                ApplyBubbleSprite(i); //段数が変わったので向きを更新
+            }
             StartBubbleMove(i, leave);
         }
 
-        // 出す吹き出しは一旦リセットして一番下に表示
         StopBubbleMove(index);
         ResetBubble(index);
+        AssignBubbleSpeaker(index); //話しているキャラを決めて画像をセット
 
-        //【追加】4つの吹き出しの中で、一番手前（Hierarchyの一番下）の位置を探す
+        //4つの吹き出しの中で、一番手前（Hierarchyの一番下）の位置を探す
         int frontIndex = 0;
         for (int i = 0; i < _bubbles.Length; i++)
         {
             frontIndex = Mathf.Max(frontIndex, _bubbles[i].transform.GetSiblingIndex());
         }
-        //【追加】新しい吹き出しを、吹き出しの中で一番手前に移動（他のUIとの前後関係は変わらない）
+        //新しい吹き出しを、吹き出しの中で一番手前に移動
         _bubbles[index].transform.SetSiblingIndex(frontIndex);
 
         _bubbles[index].gameObject.SetActive(true);
@@ -726,6 +791,152 @@ public class gameManager : MonoBehaviour
             StopCoroutine(_bubbleMoveCoroutines[index]);
             _bubbleMoveCoroutines[index] = null;
         }
+    }
+
+    //【変更】この行のspeakerから、吹き出しのキャラ・左右を決めて画像をセットする
+    private void AssignBubbleSpeaker(int index)
+    {
+        _bubbleChara[index] = 0;
+        _bubbleIsRight[index] = false;
+        _bubbleAlwaysUp[index] = false;
+
+        int chara;
+        int pos = FindSpeaker(out chara);
+
+        if (pos < 0)
+        {
+            if (chara > 0)
+            {
+                Debug.LogWarning("speaker " + chara + " のキャラが left/right/down に見つかりません: " + MainCsvData[_lineNum][_idColumn]);
+            }
+            ApplyBubbleSprite(index); //speakerが無い・見つからないときは元の画像
+            return;
+        }
+
+        _bubbleChara[index] = chara;
+        _bubbleIsRight[index] = (pos == 1);
+        _bubbleAlwaysUp[index] = (pos == 2);
+        ApplyBubbleSprite(index);
+    }
+
+    //【追加】話しているキャラの位置を返す（0=left 1=right 2=down、見つからなければ -1）
+    //chara にはspeakerの数字が入る（speaker列が空欄なら 0）
+    private int FindSpeaker(out int chara)
+    {
+        chara = 0;
+        string speaker = GetCell(_lineNum, _speakerColumn);
+        if (speaker == "" || !int.TryParse(speaker, out chara) || chara < 1)
+        {
+            chara = 0;
+            return -1;
+        }
+
+        string[] rowCells = { GetCell(_lineNum, _leftColumn), GetCell(_lineNum, _rightColumn), GetCell(_lineNum, _downColumn) };
+        string[] nowIds = { _leftId, _rightId, _downId };
+
+        //この行で指定された位置を優先
+        for (int p = 0; p < 3; p++)
+        {
+            if (rowCells[p] != "9" && CharaOf(rowCells[p]) == chara) return p;
+        }
+        //なければ今表示中のキャラから探す
+        for (int p = 0; p < 3; p++)
+        {
+            if (CharaOf(nowIds[p]) == chara) return p;
+        }
+        return -1;
+    }
+
+    //【追加】downのキャラ用の吹き出しを表示して、台詞をセットする
+    private void ShowSubBubble(int chara)
+    {
+        Sprite sprite = GetBubbleSprite(chara + "_left_up"); //downのキャラは左・上向き固定
+        if (sprite != null) SubBubble.sprite = sprite;
+
+        SubBubble.gameObject.SetActive(true);
+        SubText.text = MainCsvData[_lineNum][_textColumn];
+        _currentText = SubText;
+    }
+
+    //【追加】
+    private void HideSubBubble()
+    {
+        if (SubBubble != null) SubBubble.gameObject.SetActive(false);
+    }
+
+    //【追加】downの画像を隠して、downのキャラ情報もリセットする
+    private void HideDownImage()
+    {
+        if (DownImage != null) DownImage.gameObject.SetActive(false);
+        _downId = "";
+    }
+
+    //【追加】キーに対応する吹き出し画像を返す（無ければ null）
+    private Sprite GetBubbleSprite(string key)
+    {
+        Sprite sprite;
+        if (_bubbleSpriteCache.TryGetValue(key, out sprite)) return sprite;
+
+        string path;
+        if (!_bubblePass.TryGetValue(key, out path))
+        {
+            Debug.LogWarning("BubbleImage.csv にidがありません: " + key);
+            return null;
+        }
+
+        sprite = Resources.Load<Sprite>(path);
+        if (sprite == null)
+        {
+            Debug.LogWarning("吹き出し画像が読み込めません: Resources/" + path);
+            return null;
+        }
+
+        _bubbleSpriteCache[key] = sprite;
+        return sprite;
+    }
+
+    //【追加】IDの一番左の数字（キャラ番号）を返す（空欄・9・数字以外は0）
+    private int CharaOf(string id)
+    {
+        if (string.IsNullOrEmpty(id) || id == "9") return 0;
+        char c = id[0];
+        return (c >= '1' && c <= '6') ? c - '0' : 0;
+    }
+
+    //右のキャラの吹き出しで、テキストを左へずらす量
+    [SerializeField] private float _rightTextShift = 30f;
+    private Vector2[] _mainTextBasePos; //各テキストの元の位置
+
+    //【変更】キャラ・左右・段数に合った画像をセットし、右のキャラならテキストを左へずらす
+    private void ApplyBubbleSprite(int index)
+    {
+        //初回だけ、各テキストの元の位置を覚える
+        if (_mainTextBasePos == null)
+        {
+            _mainTextBasePos = new Vector2[_mainTexts.Length];
+            for (int i = 0; i < _mainTexts.Length; i++)
+            {
+                _mainTextBasePos[i] = _mainTexts[i].rectTransform.anchoredPosition;
+            }
+        }
+
+        //右のキャラのときだけずらす(それ以外は元の位置)
+        bool shift = _bubbleChara[index] != 0 && _bubbleIsRight[index];
+        _mainTexts[index].rectTransform.anchoredPosition =
+            _mainTextBasePos[index] + (shift ? new Vector2(-_rightTextShift, 0f) : Vector2.zero);
+
+        if (_bubbleChara[index] == 0)
+        {
+            _bubbles[index].sprite = _defaultBubbleSprites[index];
+            return;
+        }
+
+        string side = _bubbleIsRight[index] ? "right" : "left";
+        bool faceDown = !_bubbleAlwaysUp[index] && _bubbleStep[index] >= _bubbleDownStep;
+        string key = _bubbleChara[index] + "_" + side + (faceDown ? "_down" : "_up");
+
+        Sprite sprite = GetBubbleSprite(key);
+        if (sprite != null) _bubbles[index].sprite = sprite;
     }
 
     //【変更】吹き出しを滑らかに移動させるコルーチン（フェードアウト対応）
@@ -775,9 +986,27 @@ public class gameManager : MonoBehaviour
     //キャラクターのimageをセットする
     private void CharacterImageSet()
     {
-        SetCharacterSprite(GetCell(_lineNum, _leftColumn), LeftImage);   //【変更】
-        SetCharacterSprite(GetCell(_lineNum, _rightColumn), RightImage); //【変更】
-        SetCharacterSprite(GetCell(_lineNum, _downColumn), DownImage);   //【追加】
+        string left = GetCell(_lineNum, _leftColumn);
+        string right = GetCell(_lineNum, _rightColumn);
+        string down = GetCell(_lineNum, _downColumn);
+
+        SetCharacterSprite(left, LeftImage);
+        SetCharacterSprite(right, RightImage);
+        SetCharacterSprite(down, DownImage);
+
+        if (down == "9") HideSubBubble(); //【追加】downに9が入ったら、downの吹き出しも消す
+
+        //【追加】今表示中のキャラIDを記録（空欄は変更なし、9は非表示）
+        TrackCurrentId(left, ref _leftId);
+        TrackCurrentId(right, ref _rightId);
+        TrackCurrentId(down, ref _downId);
+    }
+
+    //【追加】
+    private void TrackCurrentId(string cell, ref string current)
+    {
+        if (cell == "") return;
+        current = (cell == "9") ? "" : cell;
     }
 
     //【追加】指定した行・列のセルを返す（列が無い・範囲外のときは空文字）
@@ -863,13 +1092,7 @@ public class gameManager : MonoBehaviour
         // GC Allocを最小化するためキャッシュしておく
         var delay = new WaitForSeconds(_delayDuration);
 
-        //今回表示する吹き出しの番号
-        int index = NextBubble - 1;
-
-        //次に使う吹き出しへ進める（1→2→3→4→1）
-        NextBubble = (NextBubble % _bubbles.Length) + 1;
-
-        TMP_Text targetText = _mainTexts[index];
+        TMP_Text targetText = _currentText; //【変更】
 
         // テキスト全体の長さ
         var length = targetText.text.Length;

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerDownHandler, IPointerUpHandler //【変更】2つ追加
+public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerDownHandler, IPointerUpHandler
 {
     [SerializeField] private RectTransform leftBox;  //左の置き場所
     [SerializeField] private RectTransform rightBox; //右の置き場所
@@ -11,13 +11,16 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
     private RectTransform parentRect;
     private Vector2 offset;
 
+    private RectTransform raisedBox; //今パネルの手前に出している箱
+    private int raisedBoxIndex;      //その箱の元の重なり順
+
     public GameObject HeartPanel;
     public Image HeartImage;
     public Sprite RedHeart;
     public Sprite WhiteHeart;
 
     public static bool IsTouching { get; private set; } //ハートを触っている間 true
-    public bool IsPanelOpen => HeartPanel != null && HeartPanel.activeSelf; //【追加】HeartPanelが表示中なら true
+    public bool IsPanelOpen => HeartPanel != null && HeartPanel.activeSelf; //HeartPanelが表示中なら true
 
 
     void Awake()
@@ -27,19 +30,19 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         HeartImage.sprite = WhiteHeart;
     }
 
-    //【追加】念のため、無効になったらリセット
+    //念のため、無効になったらリセット
     void OnDisable()
     {
         IsTouching = false;
     }
 
-    //【追加】ハートを押した瞬間
+    //ハートを押した瞬間
     public void OnPointerDown(PointerEventData eventData)
     {
         IsTouching = true;
     }
 
-    //【追加】ハートを離した瞬間
+    //ハートを離した瞬間
     public void OnPointerUp(PointerEventData eventData)
     {
         IsTouching = false;
@@ -49,6 +52,7 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
     {
         HeartPanel.gameObject.SetActive(false);
         HeartImage.sprite = WhiteHeart;
+        RestoreBox(); //出していた箱を元の順番に戻す
 
         RectTransformUtility.ScreenPointToLocalPointInRectangle(
             parentRect,
@@ -73,32 +77,45 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
     //ドラッグを離したときに、どの箱の上かを調べる
     public void OnEndDrag(PointerEventData eventData)
     {
-        if (IsOverBox(leftBox, eventData))
+        RectTransform box = null;
+        if (IsOverBox(leftBox, eventData)) box = leftBox;
+        else if (IsOverBox(rightBox, eventData)) box = rightBox;
+
+        if (box == null) return;
+
+        Debug.Log("ハートが " + box.name + " に置かれました");
+        HeartPanel.gameObject.SetActive(true);
+        HeartImage.sprite = RedHeart;
+        RaiseBoxAndHeart(box);
+    }
+
+    //箱をパネルの手前に出し、ハートをそのさらに手前に置く
+    private void RaiseBoxAndHeart(RectTransform box)
+    {
+        RestoreBox();
+
+        //箱を HeartPanel のすぐ手前(パネルの次)に移す
+        int panelIndex = HeartPanel.transform.GetSiblingIndex();
+        if (box.GetSiblingIndex() < panelIndex)
         {
-            Debug.Log("ハートが leftBox に置かれました");
-            HeartPanel.gameObject.SetActive(true);
-            HeartImage.sprite = RedHeart;
-            MoveHeartInFrontOfPanel();
+            raisedBox = box;
+            raisedBoxIndex = box.GetSiblingIndex();
+            box.SetSiblingIndex(panelIndex);
         }
-        else if (IsOverBox(rightBox, eventData))
+
+        //ハートを箱のすぐ手前に移す
+        if (transform.GetSiblingIndex() < box.GetSiblingIndex())
         {
-            Debug.Log("ハートが rightBox に置かれました");
-            HeartPanel.gameObject.SetActive(true);
-            HeartImage.sprite = RedHeart;
-            MoveHeartInFrontOfPanel();
+            transform.SetSiblingIndex(box.GetSiblingIndex());
         }
     }
 
-    //ハートを HeartPanel のすぐ手前に置く（すでに手前なら何もしない）
-    private void MoveHeartInFrontOfPanel()
+    //出していた箱を元の重なり順に戻す
+    private void RestoreBox()
     {
-        int panelIndex = HeartPanel.transform.GetSiblingIndex();
-        int heartIndex = transform.GetSiblingIndex();
-
-        if (heartIndex < panelIndex)
-        {
-            transform.SetSiblingIndex(panelIndex);
-        }
+        if (raisedBox == null) return;
+        raisedBox.SetSiblingIndex(raisedBoxIndex);
+        raisedBox = null;
     }
 
     //ハートの中心が、箱の範囲内にあるか判定する

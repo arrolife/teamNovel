@@ -34,7 +34,13 @@ public class ScreenFadeController : MonoBehaviour
     // 暗転 → 途中の処理（背景やキャラの切り替えなど） → 明転 を続けて行う
     public IEnumerator FadeTransition(Action middleAction, float duration = -1f, float blackWait = 0.3f)
     {
+        //【追加】全体を通してフェード中扱いにする
+        IsFading = true;
+
         yield return FadeOut(duration);
+
+        //【追加】FadeOutの最後でfalseに戻されるので、もう一度trueにする
+        IsFading = true;
 
         // 真っ暗な間に、背景やキャラの切り替えなどを行う
         if (middleAction != null)
@@ -46,6 +52,9 @@ public class ScreenFadeController : MonoBehaviour
         yield return new WaitForSeconds(blackWait);
 
         yield return FadeIn(duration);
+
+        //【追加】最後に確実にfalseへ戻す（FadeInでも戻るが念のため）
+        IsFading = false;
     }
 
     // 実際に透明度を変える本体

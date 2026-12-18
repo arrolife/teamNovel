@@ -81,12 +81,13 @@ public class gameManager : MonoBehaviour
 
 
     private TextAsset MainCsvFile; //MainCSVファイル
+    private string CurrentScenario; //現在のシナリオ
     private List<string[]> MainCsvData = new List<string[]>(); //MainCSVファイルの中身を入れるリスト
 
     private TextAsset CharacterCsvFile; //CharacterCSVファイル
     private List<string[]> CharacterCsvData = new List<string[]>(); //CharacterCSVファイルの中身を入れるリスト
 
-    private TextAsset BackGroundCsvFile; //CharacterCSVファイル
+    private TextAsset BackGroundCsvFile; //BackGroundCSVファイル
     private List<string[]> BackGroundCsvData = new List<string[]>(); //BackGroundCSVファイルの中身を入れるリスト
 
     //縦書き用
@@ -109,82 +110,134 @@ public class gameManager : MonoBehaviour
     }
 
 
+
     void Start()
     {
-        //【変更】吹き出しの準備（BubbleHide()より前に必ず実行すること）
+        //【追加】吹き出し関連の配列を準備（BubbleHideより前に必要）
         _bubbles = new Image[] { Bubble1, Bubble2, Bubble3, Bubble4 };
         _mainTexts = new TMP_Text[] { Main1Text, Main2Text, Main3Text, Main4Text };
 
-        int count = _bubbles.Length;
-        _bubbleRects = new RectTransform[count];
-        _bubbleGroups = new CanvasGroup[count];
-        _bubbleStep = new int[count];
-        _bubbleLeaving = new bool[count];
-        _bubbleMoveCoroutines = new Coroutine[count];
+        int n = _bubbles.Length;
+        _bubbleRects = new RectTransform[n];
+        _bubbleGroups = new CanvasGroup[n];
+        _bubbleStep = new int[n];
+        _bubbleLeaving = new bool[n];
+        _bubbleMoveCoroutines = new Coroutine[n];
 
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < n; i++)
         {
             _bubbleRects[i] = _bubbles[i].rectTransform;
 
-            //フェード用のCanvasGroupがなければ自動で追加
-            CanvasGroup group = _bubbles[i].GetComponent<CanvasGroup>();
-            if (group == null)
-            {
-                group = _bubbles[i].gameObject.AddComponent<CanvasGroup>();
-            }
-            _bubbleGroups[i] = group;
+            //CanvasGroupが無ければ自動で追加
+            CanvasGroup g = _bubbles[i].GetComponent<CanvasGroup>();
+            if (g == null) g = _bubbles[i].gameObject.AddComponent<CanvasGroup>();
+            _bubbleGroups[i] = g;
         }
 
-        //Bubble1の初期位置を「一番下」とする
-        _bubbleBottomPos = Bubble1.rectTransform.anchoredPosition;
+        //一番下の位置 = Bubble1の初期位置
+        _bubbleBottomPos = _bubbleRects[0].anchoredPosition;
 
         //吹き出しを隠す
         BubbleHide();
+
         //選択肢ボタンを隠す
         ChoiceButtonHide();
+
         //NameInputを隠す
         NameInput.SetActive(false);
 
-        //maincsv
-        MainCsvFile = Resources.Load("LilyScenario") as TextAsset; //ResourcesにあるCSVファイルを格納
-        StringReader mainreader = new StringReader(MainCsvFile.text); //TextAssetをStringReaderに変換
-        while (mainreader.Peek() != -1)
-        {
-            string line = mainreader.ReadLine(); //1行ずつ読み込む
-            MainCsvData.Add(line.Split(',')); //csvDataリストに追加する
-        }
+        //Character CSV
+        CharacterCsvFile = Resources.Load("CharacterImageTemplate") as TextAsset;
 
-        //chractercsv
-        CharacterCsvFile = Resources.Load("CharacterImageTemplate") as TextAsset; //ResourcesにあるCSVファイルを格納
-        StringReader characterreader = new StringReader(CharacterCsvFile.text); //TextAssetをStringReaderに変換
+        StringReader characterreader = new StringReader(CharacterCsvFile.text);
+
         while (characterreader.Peek() != -1)
         {
-            string line = characterreader.ReadLine(); //1行ずつ読み込む
-            CharacterCsvData.Add(line.Split(',')); //csvDataリストに追加する
+            string line = characterreader.ReadLine();
+            CharacterCsvData.Add(line.Split(','));
         }
 
-        //background
-        BackGroundCsvFile = Resources.Load("BackGround") as TextAsset; //ResourcesにあるCSVファイルを格納
-        StringReader backgroundreader = new StringReader(BackGroundCsvFile.text); //TextAssetをStringReaderに変換
+        //Background CSV
+        BackGroundCsvFile = Resources.Load("BackGround") as TextAsset;
+
+        StringReader backgroundreader = new StringReader(BackGroundCsvFile.text);
+
         while (backgroundreader.Peek() != -1)
         {
-            string line = backgroundreader.ReadLine(); //1行ずつ読み込む
-            BackGroundCsvData.Add(line.Split(',')); //csvDataリストに追加する
+            string line = backgroundreader.ReadLine();
+            BackGroundCsvData.Add(line.Split(','));
         }
 
-        //maincsvにおける各Columnの位置をセット
-        MainColumnNumSet();
-
-        //charactercsvにおける各Columnの位置をセット　//background内も同じ位置のためこれでセットしたことにする
+        //Character CSVの列番号をセット
         CharacterColumnSet();
 
+        //最初に再生するシナリオ
+        LoadScenario(ScenarioList.PROLOGUE);
+    }
+
+    public void LoadScenario(string scenarioName)
+    {
+        //文字送りが実行中なら停止
+        if (_showCoroutine != null)
+        {
+            StopCoroutine(_showCoroutine);
+            _showCoroutine = null;
+        }
+
+        //前のシナリオデータを削除
+        MainCsvData.Clear();
+
+        //状態をリセット
+        _lineNum = 1;
+        NextBubble = 1;
+        NowText = 1;
+        _isChoice = false;
+
+        //吹き出し・選択肢を隠す
+        BubbleHide();
+        ChoiceButtonHide();
+
+        //CSVを読み込む
+        MainCsvFile = Resources.Load<TextAsset>(scenarioName);
+
+        if (MainCsvFile == null)
+        {
+            Debug.LogError("シナリオが見つかりません: " + scenarioName);
+            return;
+        }
+
+        //CSVを1行ずつ読み込む
+        StringReader reader = new StringReader(MainCsvFile.text);
+
+        while (reader.Peek() != -1)
+        {
+            string line = reader.ReadLine();
+            if (string.IsNullOrWhiteSpace(line)) continue; //【追加】空行は無視
+            MainCsvData.Add(line.Split(','));
+        }
+
+        //CSVの列番号をセット
+        MainColumnNumSet();
+
+        //データが存在するか確認
+        if (MainCsvData.Count <= 1)
+        {
+            Debug.LogError("シナリオCSVにデータがありません");
+            return;
+        }
+
+        //memo行をスキップ
         if (MainCsvData[_lineNum][_idColumn] == "memo")
         {
             _lineNum++;
         }
 
+        //現在のシナリオを保存
+        CurrentScenario = scenarioName;
 
-        //テキスト・キャラクター・背景のセット
+        Debug.Log("シナリオ開始: " + CurrentScenario);
+
+        //シナリオを表示
         AllSet();
     }
 
@@ -281,9 +334,9 @@ public class gameManager : MonoBehaviour
 
 
     //次の会話に進む処理
+    //次の会話に進む処理
     public void MainButtonClick()
     {
-
         if (_showCoroutine == null)
         {
             if (MainCsvData[_lineNum][_jump1Column] == "") //jump1にidが入力してあるか
@@ -292,20 +345,31 @@ public class gameManager : MonoBehaviour
             }
             else
             {
-                for (int i = 0; i < MainCsvData.Count; i++) //csvDataリストの条件を満たす値の数（全て)
+                for (int i = 0; i < MainCsvData.Count; i++)
                 {
-
                     if (MainCsvData[i][_idColumn] == MainCsvData[_lineNum][_jump1Column])
                     {
                         _lineNum = i;
                         break;
                     }
-
                 }
             }
 
-            //選択肢がその会話にあるかチェック
-            //ChoiceCheck();
+            //【追加】CSVの最後まで来たかチェック
+            if (_lineNum >= MainCsvData.Count)
+            {
+                //Prologueが終わったらLilyScenarioへ
+                if (CurrentScenario == ScenarioList.PROLOGUE)
+                {
+                    LoadScenario(ScenarioList.LILY);
+                    return;
+                }
+
+                Debug.Log("シナリオ終了: " + CurrentScenario);
+                _lineNum = MainCsvData.Count - 1; //範囲外にならないよう戻す
+                return;
+            }
+
             AllSet();
         }
         else //現在の会話のスキップ処理
@@ -313,7 +377,7 @@ public class gameManager : MonoBehaviour
             StopCoroutine(_showCoroutine);
             _showCoroutine = null;
 
-            //【変更】現在再生中のテキストを全部表示
+            //現在再生中のテキストを全部表示
             _mainTexts[NowText - 1].maxVisibleCharacters = int.MaxValue;
 
             ChoiceCheck();

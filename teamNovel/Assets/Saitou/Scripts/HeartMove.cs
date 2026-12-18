@@ -14,6 +14,7 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
     private RectTransform raisedBox; //今パネルの手前に出している箱
     private int raisedBoxIndex;      //その箱の元の重なり順
 
+    public gameManager Game; //文章を出すために使う
     public GameObject HeartPanel;
     public Image HeartImage;
     public Sprite RedHeart;
@@ -53,6 +54,7 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         HeartPanel.gameObject.SetActive(false);
         HeartImage.sprite = WhiteHeart;
         RestoreBox(); //出していた箱を元の順番に戻す
+        if (Game != null) Game.HideHeartText(); //文章も消す
 
         RectTransformUtility.ScreenPointToLocalPointInRectangle(
             parentRect,
@@ -83,10 +85,11 @@ public class HeartMove : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
 
         if (box == null) return;
 
-        Debug.Log("ハートが " + box.name + " に置かれました");
+        Debug.Log("ハートが " + box.name + " に置かれました / Game=" + (Game != null));
         HeartPanel.gameObject.SetActive(true);
         HeartImage.sprite = RedHeart;
         RaiseBoxAndHeart(box);
+        if (Game != null) Game.ShowHeartText(box == leftBox); //置いた側の文章を出す
     }
 
     //箱をパネルの手前に出し、ハートをそのさらに手前に置く

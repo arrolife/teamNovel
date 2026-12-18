@@ -34,6 +34,7 @@ public class gameManager : MonoBehaviour
     private int NextBubble = 1; //次表示する吹き出し（1〜4）
     private int NowText = 1; //現在再生中のテキスト（1〜4）
 
+    public ScreenFadeController Fade; // 暗転用
 
     [SerializeField]
     private float _delayDuration = 0.1f; // 次の文字を表示するまでの時間[s]
@@ -190,7 +191,7 @@ public class gameManager : MonoBehaviour
     private void Update()
     {
 
-        if (!_isChoice)
+        if (!_isChoice && !Fade.IsFading)
         {
             if (ClickInput.WasClicked())
             {

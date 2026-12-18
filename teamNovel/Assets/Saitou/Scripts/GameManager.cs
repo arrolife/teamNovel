@@ -9,7 +9,10 @@ using UnityEngine.Android;
 public class gameManager : MonoBehaviour
 {
 
-    public TMP_Text MainText; //メインテキスト
+    public TMP_Text Main1Text; //メイン1テキスト
+    public TMP_Text Main2Text; //メイン2テキスト
+    public TMP_Text Main3Text; //メイン3テキスト
+    public TMP_Text Main4Text; //【追加】メイン4テキスト
     public GameObject Choice1Button; //選択肢１ボタン
     public GameObject Choice2Button; //選択肢２ボタン
     public GameObject Choice3Button; //選択肢３ボタン
@@ -19,16 +22,37 @@ public class gameManager : MonoBehaviour
     public TMP_Text Choice3Text; //選択肢３テキスト
     public Image LeftImage; //左側に立つキャラ
     public Image RightImage; //右側に立つキャラ
-    public Image Bubble; //吹き出し
+    public Image Bubble1; //吹き出し1
+    public Image Bubble2; //吹き出し2
+    public Image Bubble3; //吹き出し3
+    public Image Bubble4; //【追加】吹き出し4
     public TMP_Text LeftName; //左側に立つキャラの名前
     public TMP_Text RightName; //右側に立つキャラの名前
 
     public Image BackGround;
 
+    private int NextBubble = 1; //次表示する吹き出し（1〜4）
+    private int NowText = 1; //現在再生中のテキスト（1〜4）
+
 
     [SerializeField]
     private float _delayDuration = 0.1f; // 次の文字を表示するまでの時間[s]
     private Coroutine _showCoroutine; //二重実行を防ぐ
+
+    //吹き出しの移動用
+    [Header("吹き出しの移動")]
+    [SerializeField] private float _bubbleMoveDistance = 300f; // 1段上げる距離（吹き出しの高さ＋余白）
+    [SerializeField] private float _bubbleMoveDuration = 0.25f; // 移動にかける時間[s]
+    [SerializeField] private int _maxVisibleStep = 2; //【追加】画面に残す最大の段数（3段なら 0,1,2 なので 2）
+
+    private Image[] _bubbles;                   //【追加】吹き出し1〜4をまとめた配列
+    private TMP_Text[] _mainTexts;              //【追加】メインテキスト1〜4をまとめた配列
+    private RectTransform[] _bubbleRects;       // 各吹き出しのRectTransform
+    private CanvasGroup[] _bubbleGroups;        //【追加】フェード用のCanvasGroup（自動で追加される）
+    private int[] _bubbleStep;                  //【追加】各吹き出しが今何段目にいるか（0=一番下）
+    private bool[] _bubbleLeaving;              //【追加】消えている最中かどうか
+    private Coroutine[] _bubbleMoveCoroutines;  // 各吹き出しの移動コルーチン
+    private Vector2 _bubbleBottomPos;           // 一番下の位置（Bubble1の初期位置）
 
 
     private int _lineNum = 1; //行番号
@@ -73,7 +97,7 @@ public class gameManager : MonoBehaviour
     private static readonly HashSet<char> PunctuationChars = new HashSet<char>(
         "、。"
     );
-    
+
     private static readonly HashSet<char> SentenceChars = new HashSet<char>(
         "ー～「」()（）…"
     );
@@ -86,7 +110,35 @@ public class gameManager : MonoBehaviour
 
     void Start()
     {
+        //【変更】吹き出しの準備（BubbleHide()より前に必ず実行すること）
+        _bubbles = new Image[] { Bubble1, Bubble2, Bubble3, Bubble4 };
+        _mainTexts = new TMP_Text[] { Main1Text, Main2Text, Main3Text, Main4Text };
 
+        int count = _bubbles.Length;
+        _bubbleRects = new RectTransform[count];
+        _bubbleGroups = new CanvasGroup[count];
+        _bubbleStep = new int[count];
+        _bubbleLeaving = new bool[count];
+        _bubbleMoveCoroutines = new Coroutine[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            _bubbleRects[i] = _bubbles[i].rectTransform;
+
+            //フェード用のCanvasGroupがなければ自動で追加
+            CanvasGroup group = _bubbles[i].GetComponent<CanvasGroup>();
+            if (group == null)
+            {
+                group = _bubbles[i].gameObject.AddComponent<CanvasGroup>();
+            }
+            _bubbleGroups[i] = group;
+        }
+
+        //Bubble1の初期位置を「一番下」とする
+        _bubbleBottomPos = Bubble1.rectTransform.anchoredPosition;
+
+        //吹き出しを隠す
+        BubbleHide();
         //選択肢ボタンを隠す
         ChoiceButtonHide();
         //NameInputを隠す
@@ -129,7 +181,7 @@ public class gameManager : MonoBehaviour
         {
             _lineNum++;
         }
-         
+
 
         //テキスト・キャラクター・背景のセット
         AllSet();
@@ -145,7 +197,7 @@ public class gameManager : MonoBehaviour
                 MainButtonClick();
             }
         }
-        
+
 
     }
 
@@ -259,7 +311,10 @@ public class gameManager : MonoBehaviour
         {
             StopCoroutine(_showCoroutine);
             _showCoroutine = null;
-            MainText.maxVisibleCharacters = int.MaxValue;
+
+            //【変更】現在再生中のテキストを全部表示
+            _mainTexts[NowText - 1].maxVisibleCharacters = int.MaxValue;
+
             ChoiceCheck();
         }
     }
@@ -271,8 +326,9 @@ public class gameManager : MonoBehaviour
         if (MainCsvData[_lineNum][_choice1Column] != "") //次の行の選択肢の有無を確認
         {
             //選択肢があった場合
-            Bubble.gameObject.SetActive(false); //もしくはImage.enabled = false　一旦SetActive
+            BubbleHide();
             Choice1Button.SetActive(true);
+            NextBubble = 1;
             Choice1Text.text = MainCsvData[_lineNum][_choice1Column];
             _isChoice = true;
 
@@ -294,7 +350,7 @@ public class gameManager : MonoBehaviour
 
     //テキストに表示
     //この処理にはShow()を含む
-    //MainTextの_lineNumや_textColumnの値はこの関数外で指定したい
+    //Main1Textの_lineNumや_textColumnの値はこの関数外で指定したい
     private void TextSet()
     {
         //Show()の前に文字送りさせたい文章を指定
@@ -333,10 +389,15 @@ public class gameManager : MonoBehaviour
 
         string preText = sb.ToString();
 
-        MainText.text = preText;
+        Main1Text.text = preText;
         */
 
-        MainText.text = MainCsvData[_lineNum][_textColumn];
+        //【変更】4つの吹き出しを配列で扱う（switchをなくした）
+        int index = NextBubble - 1; //NextBubble 1〜4 → 配列の番号 0〜3
+        NowText = NextBubble;
+        ShowBubble(index);
+        //テキストに文章をセット
+        _mainTexts[index].text = MainCsvData[_lineNum][_textColumn];
 
         //メインテキストの文字送り
         Show();
@@ -373,7 +434,7 @@ public class gameManager : MonoBehaviour
     public void Choice1Click()
     {
         ChoiceButtonHide();
-        Bubble.gameObject.SetActive(true);
+        Bubble1.gameObject.SetActive(true);
 
         //ジャンプ先のIDを検索してそこの会話に飛ぶ
         for (int i = 0; i < MainCsvData.Count; i++) //csvDataリストの条件を満たす値の数（全て)
@@ -394,7 +455,7 @@ public class gameManager : MonoBehaviour
     public void Choice2Click()
     {
         ChoiceButtonHide();
-        Bubble.gameObject.SetActive(true);
+        Bubble1.gameObject.SetActive(true);
 
         for (int i = 0; i < MainCsvData.Count; i++) //csvDataリストの条件を満たす値の数（全て)
         {
@@ -414,7 +475,7 @@ public class gameManager : MonoBehaviour
     public void Choice3Click()
     {
         ChoiceButtonHide();
-        Bubble.gameObject.SetActive(true);
+        Bubble1.gameObject.SetActive(true);
 
         for (int i = 0; i < MainCsvData.Count; i++) //csvDataリストの条件を満たす値の数（全て)
         {
@@ -438,6 +499,119 @@ public class gameManager : MonoBehaviour
         Choice2Button.SetActive(false);
         Choice3Button.SetActive(false);
         _isChoice = false;
+    }
+
+    //【変更】吹き出しを全部隠して、位置・透明度・段数も初期状態に戻す
+    private void BubbleHide()
+    {
+        for (int i = 0; i < _bubbles.Length; i++)
+        {
+            StopBubbleMove(i);
+            ResetBubble(i);
+            _bubbles[i].gameObject.SetActive(false);
+        }
+    }
+
+    //【追加】吹き出しを初期状態（一番下・不透明・0段目）に戻す
+    private void ResetBubble(int index)
+    {
+        _bubbleStep[index] = 0;
+        _bubbleLeaving[index] = false;
+        _bubbleRects[index].anchoredPosition = _bubbleBottomPos;
+        _bubbleGroups[index].alpha = 1f;
+    }
+
+    //【変更】index番目の吹き出しを一番下に表示し、表示中の他の吹き出しを1段上げる
+    //上げた結果「最大段数」を超えた吹き出しは、上に動きながらフェードアウトして消える
+    private void ShowBubble(int index)
+    {
+        for (int i = 0; i < _bubbles.Length; i++)
+        {
+            if (i == index) continue;
+            if (!_bubbles[i].gameObject.activeSelf) continue; //非表示のものは対象外
+            if (_bubbleLeaving[i]) continue;                  //すでに消えている最中のものは対象外
+
+            _bubbleStep[i]++;
+            bool leave = _bubbleStep[i] > _maxVisibleStep;    //最大段数を超えたら消える
+            if (leave)
+            {
+                _bubbleLeaving[i] = true;
+            }
+            StartBubbleMove(i, leave);
+        }
+
+        // 出す吹き出しは一旦リセットして一番下に表示
+        StopBubbleMove(index);
+        ResetBubble(index);
+
+        //【追加】4つの吹き出しの中で、一番手前（Hierarchyの一番下）の位置を探す
+        int frontIndex = 0;
+        for (int i = 0; i < _bubbles.Length; i++)
+        {
+            frontIndex = Mathf.Max(frontIndex, _bubbles[i].transform.GetSiblingIndex());
+        }
+        //【追加】新しい吹き出しを、吹き出しの中で一番手前に移動（他のUIとの前後関係は変わらない）
+        _bubbles[index].transform.SetSiblingIndex(frontIndex);
+
+        _bubbles[index].gameObject.SetActive(true);
+    }
+
+    //吹き出しの移動開始（fadeOut が true なら、移動しながらフェードアウトして消す）
+    private void StartBubbleMove(int index, bool fadeOut)
+    {
+        if (_bubbleMoveCoroutines[index] != null)
+        {
+            StopCoroutine(_bubbleMoveCoroutines[index]);
+        }
+
+        //今の段数から移動先を計算
+        Vector2 end = _bubbleBottomPos + new Vector2(0f, _bubbleMoveDistance * _bubbleStep[index]);
+        _bubbleMoveCoroutines[index] = StartCoroutine(BubbleMoveRoutine(index, end, fadeOut));
+    }
+
+    //吹き出しの移動停止
+    private void StopBubbleMove(int index)
+    {
+        if (_bubbleMoveCoroutines[index] != null)
+        {
+            StopCoroutine(_bubbleMoveCoroutines[index]);
+            _bubbleMoveCoroutines[index] = null;
+        }
+    }
+
+    //【変更】吹き出しを滑らかに移動させるコルーチン（フェードアウト対応）
+    private IEnumerator BubbleMoveRoutine(int index, Vector2 end, bool fadeOut)
+    {
+        Vector2 start = _bubbleRects[index].anchoredPosition;
+        float startAlpha = _bubbleGroups[index].alpha;
+        float elapsed = 0f;
+
+        while (elapsed < _bubbleMoveDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / _bubbleMoveDuration);
+
+            //透明度は等速で変える
+            if (fadeOut)
+            {
+                _bubbleGroups[index].alpha = Mathf.Lerp(startAlpha, 0f, t);
+            }
+
+            //位置は ease out（最初速く、最後ゆっくり）
+            float easedT = 1f - (1f - t) * (1f - t);
+            _bubbleRects[index].anchoredPosition = Vector2.Lerp(start, end, easedT);
+            yield return null;
+        }
+
+        _bubbleRects[index].anchoredPosition = end;
+        _bubbleMoveCoroutines[index] = null;
+
+        //フェードアウトが終わったら、非表示にして初期状態に戻す
+        if (fadeOut)
+        {
+            _bubbles[index].gameObject.SetActive(false);
+            ResetBubble(index);
+        }
     }
 
     //テキスト・キャラクター・背景をまとめてセット
@@ -516,34 +690,41 @@ public class gameManager : MonoBehaviour
 
     }
 
-    // １文字ずつ表示する演出のコルーチン
+    //【変更】１文字ずつ表示する演出のコルーチン（4つの吹き出しを配列で処理）
     private IEnumerator ShowCoroutine()
     {
         // 待機用コルーチン
         // GC Allocを最小化するためキャッシュしておく
         var delay = new WaitForSeconds(_delayDuration);
 
+        //今回表示する吹き出しの番号
+        int index = NextBubble - 1;
+
+        //次に使う吹き出しへ進める（1→2→3→4→1）
+        NextBubble = (NextBubble % _bubbles.Length) + 1;
+
+        TMP_Text targetText = _mainTexts[index];
+
         // テキスト全体の長さ
-        var length = MainText.text.Length;
+        var length = targetText.text.Length;
 
         // １文字ずつ表示する演出
         for (var i = 0; i < length; i++)
         {
             // 徐々に表示文字数を増やしていく
-            MainText.maxVisibleCharacters = i;
+            targetText.maxVisibleCharacters = i;
 
             // 一定時間待機
             yield return delay;
         }
 
         // 演出が終わったら全ての文字を表示する
-        MainText.maxVisibleCharacters = length;
+        targetText.maxVisibleCharacters = length;
 
         _showCoroutine = null;
 
         ChoiceCheck();
 
     }
-
 
 }

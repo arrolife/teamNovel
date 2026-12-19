@@ -474,24 +474,30 @@ public class gameManager : MonoBehaviour
     }
 
 
+    //===== 選択肢はクリックしてから出す =====
+    private bool _choicePending = false; //会話が終わって、クリックされたら選択肢を出す状態
+
+    //今の行に選択肢があるか
+    private bool HasChoice()
+    {
+        return GetCell(_lineNum, _choice1Column) != "";
+    }
+
     //次の会話に進む処理
     public void MainButtonClick()
     {
         if (_showCoroutine == null)
         {
-            //【追加】この行のcomandを確認
-            string comand = GetComand(_lineNum);
-
-            /*if (comand == "next")
+            //会話が終わっていて、選択肢があるなら、クリックで選択肢を出す
+            if (_choicePending)
             {
-                //次のシナリオへ（暗転しながら）
-                string next = GetNextScenarioName();
-                if (next != null)
-                {
-                    StartCoroutine(Fade.FadeTransition(() => LoadScenario(next)));
-                }
+                _choicePending = false;
+                ChoiceCheck();
                 return;
-            }*/
+            }
+
+            //この行のcomandを確認
+            string comand = GetComand(_lineNum);
 
             if (comand == "next")
             {
@@ -506,7 +512,7 @@ public class gameManager : MonoBehaviour
                 StartCoroutine(Fade.FadeTransition(() =>
                 {
                     BubbleHide(); //前の吹き出しを消す
-                    HideDownImage(); //【追加】downの画像も消す
+                    HideDownImage(); //downの画像も消す
                     NextBubble = 1;
                     GoNextLine();
                 }));
@@ -523,8 +529,51 @@ public class gameManager : MonoBehaviour
             //現在再生中のテキストを全部表示
             if (_currentText != null) _currentText.maxVisibleCharacters = int.MaxValue;
 
-            ChoiceCheck();
+            _choicePending = HasChoice(); //スキップしたときも、選択肢はもう一回クリックしてから出す
         }
+    }
+
+    //呼び出すときはこっち
+    private void Show()
+    {
+        _choicePending = false;
+
+        // 前回の演出処理が走っていたら、停止
+        if (_showCoroutine != null)
+        {
+            StopCoroutine(_showCoroutine);
+        }
+
+        // １文字ずつ表示する演出のコルーチンを実行する
+        _showCoroutine = StartCoroutine(ShowCoroutine());
+    }
+
+    //１文字ずつ表示する演出のコルーチン
+    private IEnumerator ShowCoroutine()
+    {
+        var delay = new WaitForSeconds(_delayDuration);
+
+        TMP_Text targetText = _currentText;
+
+        // テキスト全体の長さ
+        var length = targetText.text.Length;
+
+        // １文字ずつ表示する演出
+        for (var i = 0; i < length; i++)
+        {
+            // 徐々に表示文字数を増やしていく
+            targetText.maxVisibleCharacters = i;
+
+            // 一定時間待機
+            yield return delay;
+        }
+
+        // 演出が終わったら全ての文字を表示する
+        targetText.maxVisibleCharacters = length;
+
+        _showCoroutine = null;
+
+        _choicePending = HasChoice(); //選択肢があれば、次のクリックで出す
     }
 
     //【追加】次の行へ進める（jumpがあればジャンプ、CSVの最後なら次のシナリオへ）
@@ -1293,19 +1342,7 @@ public class gameManager : MonoBehaviour
 
     }
 
-    //呼び出すときはこっち
-    private void Show() //一旦privateにしとく
-    {
-        // 前回の演出処理が走っていたら、停止
-        if (_showCoroutine != null)
-        {
-            StopCoroutine(_showCoroutine);
-        }
-
-        // １文字ずつ表示する演出のコルーチンを実行する
-        _showCoroutine = StartCoroutine(ShowCoroutine());
-
-    }
+    
 
     //===== ハートを置いたときの文章表示 =====
     public TMP_Text HeartText; //ハートを置いたときに出す文章(HeartPanelの手前)
@@ -1391,35 +1428,6 @@ public class gameManager : MonoBehaviour
         return -1;
     }
 
-    //【変更】１文字ずつ表示する演出のコルーチン（4つの吹き出しを配列で処理）
-    private IEnumerator ShowCoroutine()
-    {
-        // 待機用コルーチン
-        // GC Allocを最小化するためキャッシュしておく
-        var delay = new WaitForSeconds(_delayDuration);
-
-        TMP_Text targetText = _currentText; //【変更】
-
-        // テキスト全体の長さ
-        var length = targetText.text.Length;
-
-        // １文字ずつ表示する演出
-        for (var i = 0; i < length; i++)
-        {
-            // 徐々に表示文字数を増やしていく
-            targetText.maxVisibleCharacters = i;
-
-            // 一定時間待機
-            yield return delay;
-        }
-
-        // 演出が終わったら全ての文字を表示する
-        targetText.maxVisibleCharacters = length;
-
-        _showCoroutine = null;
-
-        ChoiceCheck();
-
-    }
+    
 
 }

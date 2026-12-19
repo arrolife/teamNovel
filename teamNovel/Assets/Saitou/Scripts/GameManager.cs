@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using System.IO;
 using TMPro;
+using UnityEngine.SceneManagement;
 using UnityEngine.Android;
 
 public class gameManager : MonoBehaviour
@@ -33,6 +34,7 @@ public class gameManager : MonoBehaviour
     public TMP_Text RightName; //右側に立つキャラの名前
 
     public Image BackGround;
+    [SerializeField] private string _titleSceneName = "TitleScene"; //タイトルのシーン名
 
     private int NextBubble = 1; //次表示する吹き出し（1〜4）
     private int NowText = 1; //現在再生中のテキスト（1〜4）
@@ -361,7 +363,7 @@ public class gameManager : MonoBehaviour
     private void Update()
     {
         //【変更】ハートを触っている間、またはHeartPanelが表示中は会話送りを無視する
-        if (!_isChoice && !Fade.IsFading && !HeartMove.IsTouching && !Heart.IsPanelOpen)
+        if (!_isChoice && !_isStill && !Fade.IsFading && !HeartMove.IsTouching && !Heart.IsPanelOpen)
         {
             if (ClickInput.WasClicked())
             {
@@ -480,7 +482,7 @@ public class gameManager : MonoBehaviour
             //【追加】この行のcomandを確認
             string comand = GetComand(_lineNum);
 
-            if (comand == "next")
+            /*if (comand == "next")
             {
                 //次のシナリオへ（暗転しながら）
                 string next = GetNextScenarioName();
@@ -488,6 +490,13 @@ public class gameManager : MonoBehaviour
                 {
                     StartCoroutine(Fade.FadeTransition(() => LoadScenario(next)));
                 }
+                return;
+            }*/
+
+            if (comand == "next")
+            {
+                //暗転して、タイトルへ戻る
+                StartCoroutine(Fade.FadeTransition(() => SceneManager.LoadScene(_titleSceneName)));
                 return;
             }
 
@@ -1045,12 +1054,148 @@ public class gameManager : MonoBehaviour
     }
 
     //テキスト・キャラクター・背景をまとめてセット
+    //===== スチル(一枚絵) =====
+    public Image StillImage; //スチルを表示するImage(Hierarchyの still)
+    [SerializeField] private float _stillFadeDuration = 1f; //フェードにかける時間[s]
+    [SerializeField] private float _stillHoldTime = 3f;     //表示したままにする時間[s]
+
+    private bool _isStill = false; //スチル表示中(この間は操作を受け付けない)
+    private CanvasGroup _stillGroup;
+    private Dictionary<string, string> _stillPass = new Dictionary<string, string>();
+    private Dictionary<string, Sprite> _stillSpriteCache = new Dictionary<string, Sprite>();
+    private bool _stillCsvLoaded = false;
+
+    //テキスト・キャラクター・背景をまとめてセット(行にstillがあればスチルを先に出す)
     private void AllSet()
     {
+        string still = GetCell(_lineNum, FindHeaderColumn("still"));
+        if (still != "" && StillImage != null)
+        {
+            StartCoroutine(StillRoutine(still));
+            return;
+        }
 
         CharacterImageSet();
         BackGroundSet();
         TextSet();
+    }
+
+    //スチルを「フェードイン → 数秒表示 → フェードアウト」で出して、終わったら操作を再開する
+    private IEnumerator StillRoutine(string id)
+    {
+        Sprite sprite = GetStillSprite(id);
+        if (sprite == null)
+        {
+            //画像が無いときはスチルなしで普通に進める
+            CharacterImageSet();
+            BackGroundSet();
+            TextSet();
+            yield break;
+        }
+
+        _isStill = true;
+
+        if (_stillGroup == null)
+        {
+            _stillGroup = StillImage.GetComponent<CanvasGroup>();
+            if (_stillGroup == null) _stillGroup = StillImage.gameObject.AddComponent<CanvasGroup>();
+        }
+
+        //スチルを、暗転用パネルのすぐ手前(他のものより前)に出す
+        StillImage.sprite = sprite;
+        _stillGroup.alpha = 0f;
+        _stillGroup.blocksRaycasts = true;
+        StillImage.gameObject.SetActive(true);
+        StillImage.transform.SetAsLastSibling();
+        if (Fade != null) Fade.transform.SetAsLastSibling();
+
+        //フェードイン
+        yield return FadeStill(0f, 1f, _stillFadeDuration);
+
+        //表示したまま待つ(操作は受け付けない)
+        yield return new WaitForSeconds(_stillHoldTime);
+
+        //真っ白に覆われている間に、吹き出し・ハート文章をリセットして、キャラと背景を切り替える
+        HideHeartText();
+        BubbleHide();
+        NextBubble = 1;
+        CharacterImageSet();
+        BackGroundSet();
+
+        //フェードアウト
+        yield return FadeStill(1f, 0f, _stillFadeDuration);
+
+        StillImage.gameObject.SetActive(false);
+        _stillGroup.blocksRaycasts = false;
+        _isStill = false;
+
+        //操作を再開して、この行の会話を表示する
+        TextSet();
+    }
+
+    //スチルの透明度を変える
+    private IEnumerator FadeStill(float from, float to, float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            _stillGroup.alpha = Mathf.Lerp(from, to, Mathf.Clamp01(elapsed / duration));
+            yield return null;
+        }
+        _stillGroup.alpha = to;
+    }
+
+    //StillImage.csv を読み込む(最初の1回だけ)
+    private void LoadStillCsv()
+    {
+        if (_stillCsvLoaded) return;
+        _stillCsvLoaded = true;
+
+        TextAsset csv = Resources.Load<TextAsset>("StillImage");
+        if (csv == null)
+        {
+            Debug.LogWarning("StillImage.csv が見つかりません");
+            return;
+        }
+
+        StringReader reader = new StringReader(csv.text);
+        bool isHeader = true;
+        while (reader.Peek() != -1)
+        {
+            string line = reader.ReadLine();
+            if (isHeader) { isHeader = false; continue; }
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            string[] cols = line.Split(',');
+            if (cols.Length < 2) continue;
+            _stillPass[cols[0].Trim()] = cols[1].Trim();
+        }
+    }
+
+    //idに対応するスチル画像を返す(無ければ null)
+    private Sprite GetStillSprite(string id)
+    {
+        LoadStillCsv();
+
+        Sprite sprite;
+        if (_stillSpriteCache.TryGetValue(id, out sprite)) return sprite;
+
+        string path;
+        if (!_stillPass.TryGetValue(id, out path))
+        {
+            Debug.LogWarning("StillImage.csv にidがありません: " + id);
+            return null;
+        }
+
+        sprite = Resources.Load<Sprite>(path);
+        if (sprite == null)
+        {
+            Debug.LogWarning("スチル画像が読み込めません: Resources/" + path + "(Texture Type が Sprite か確認)");
+            return null;
+        }
+
+        _stillSpriteCache[id] = sprite;
+        return sprite;
     }
 
     //キャラクターのimageをセットする
@@ -1135,7 +1280,11 @@ public class gameManager : MonoBehaviour
 
                 if (BackGroundCsvData[i][_idColumn] == MainCsvData[_lineNum][_backgroundColumn])
                 {
-
+                    if (Resources.Load<Sprite>(BackGroundCsvData[i][_passColumn]) == null)
+                    {
+                        Debug.LogError($"{_passColumn}::is link to null");
+                        return;
+                    }
                     BackGround.sprite = Resources.Load<Sprite>(BackGroundCsvData[i][_passColumn]);
 
                 }

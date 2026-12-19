@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 09c9ba5a2c3710c43b94a1123bdb11d6
+guid: e7ab349ea7bdf8a4581aed8b338ed495
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1614126816540683544
-    second: orphanage_out_0
+      213: -2588718350497013406
+    second: still_2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -96,11 +96,37 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: orphanage_out_0
+      name: still_2_0
       rect:
         serializedVersion: 2
         x: 0
@@ -115,8 +141,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 81de652a9c7866610800000000000000
-      internalID: 1614126816540683544
+      spriteID: 26127173066031cd0800000000000000
+      internalID: -2588718350497013406
       vertices: []
       indices: 
       edges: []
@@ -135,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      orphanage_out_0: 1614126816540683544
+      still_2_0: -2588718350497013406
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

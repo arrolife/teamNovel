@@ -315,6 +315,7 @@ public class gameManager : MonoBehaviour
         //吹き出し・選択肢を隠す
         BubbleHide();
         ChoiceButtonHide();
+        ResetCharacters(); //【追加】
 
         //CSVを読み込む
         MainCsvFile = Resources.Load<TextAsset>(scenarioName);
@@ -512,7 +513,7 @@ public class gameManager : MonoBehaviour
                 StartCoroutine(Fade.FadeTransition(() =>
                 {
                     BubbleHide(); //前の吹き出しを消す
-                    HideDownImage(); //downの画像も消す
+                    ResetCharacters(); //【変更】キャラ・downの画像・名前もまとめて消す
                     NextBubble = 1;
                     GoNextLine();
                 }));
@@ -997,6 +998,18 @@ public class gameManager : MonoBehaviour
     {
         if (DownImage != null) DownImage.gameObject.SetActive(false);
         _downId = "";
+    }
+
+    //【追加】キャラ・名前の表示と記録をリセットする
+    private void ResetCharacters()
+    {
+        if (LeftImage != null) LeftImage.gameObject.SetActive(false);
+        if (RightImage != null) RightImage.gameObject.SetActive(false);
+        HideDownImage(); //downの画像を隠して _downId もリセット
+        if (LeftName != null) LeftName.text = "";
+        if (RightName != null) RightName.text = "";
+        _leftId = "";
+        _rightId = "";
     }
 
     //【追加】キーに対応する吹き出し画像を返す（無ければ null）
